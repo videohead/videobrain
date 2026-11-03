@@ -4,7 +4,7 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { attachCompanionControl } from './companion-control.mjs';
+import { attachCompanionControl } from '@brain/control/server/companion';
 
 const PORT = Number(process.env.CONTROL_PORT ?? 8933);
 const HOST = process.env.CONTROL_HOST ?? '0.0.0.0';

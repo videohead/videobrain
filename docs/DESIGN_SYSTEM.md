@@ -104,14 +104,10 @@ Build its static HTML, CSS, and JavaScript:
 npm run build:storybook
 ```
 
-The complete deployment build places the catalog at `dist/storybook/`, served as
-`/storybook/` in production. The static artifact requires no server-side React or
-runtime Node process.
-
-Before publishing, lint and typecheck the catalog, build it, verify
-`index.html`, `iframe.html`, and `index.json`, and smoke-test the manager and
-preview routes. Keep the application protected against external framing while
-allowing Storybook's preview frame on the same origin.
+Run the catalog locally with `npm run storybook` (port 6006) or build a static copy
+with `npm run build:storybook`. Lint and typecheck the catalog before relying on it.
+Keep the application protected against external framing while allowing Storybook's
+preview frame on the same origin.
 
 ## Adding a component or node
 

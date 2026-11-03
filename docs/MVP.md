@@ -211,7 +211,7 @@ The POC is complete when all of the following are demonstrable in a production b
 - Undo and redo cover node, edge, and parameter commands.
 - Pausing freezes time-dependent output; reset produces a deterministic initial state.
 - Shader and graphics-context failures are surfaced visibly, and context restoration rebuilds runtime resources.
-- The build, unit tests, and a browser smoke test pass in CI.
+- The build, unit tests, and a browser smoke test pass locally in Docker.
 
 ## Main risks and mitigations
 

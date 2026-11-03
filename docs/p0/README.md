@@ -151,7 +151,7 @@ before execution; the following are the repository npm scripts, not host command
 | Focused tests | Neighboring Vitest tests; malformed/over-budget inputs; stale async work; deletion/reset/recovery |
 | Integration | `npm run verify`: lint, typecheck, all unit tests, application build |
 | Browser | Focused Playwright tests using the configured pinned image; UI workflow, pixel assertions, desktop/mobile screenshots and honest visual review |
-| Catalog | Application build first, then `npm run build:storybook -- --output-dir dist/storybook`, then `npm run check:storybook-dist` |
+| Catalog | `npm run build:storybook` |
 | External | Authorized provider smoke and physical projector tests, each reported separately from fixtures |
 | Release | Coverage matrix, license/security review, recoverable project data and explicit deployment approval |
 

@@ -145,7 +145,7 @@ describe('HelpDialog', () => {
     );
     expect(
       screen.getByRole('link', { name: /Component catalog/ }),
-    ).toHaveAttribute('href', 'https://videobrain.org/storybook/');
+    ).toHaveAttribute('href', 'http://127.0.0.1:6006/');
     expect(screen.getByRole('link', { name: /Contribute on GitHub/ })).toHaveAttribute(
       'href',
       'https://github.com/blechdom/videobrain',

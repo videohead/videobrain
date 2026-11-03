@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.web
+      additional_contexts:
+        brain-control: ../brain-control
     image: videobrain-web
     container_name: videobrain-web
     restart: unless-stopped

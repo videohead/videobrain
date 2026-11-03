@@ -6,7 +6,7 @@ import { DOMAIN_LABELS } from './operatorMeta';
 const REPOSITORY_URL = 'https://github.com/blechdom/videobrain';
 const ROADMAP_URL = `${REPOSITORY_URL}/blob/main/docs/PLANNED_DEVELOPMENT.md`;
 const MODEL_CONNECTORS_URL = `${REPOSITORY_URL}/blob/main/docs/MODEL_CONNECTORS.md`;
-const COMPONENT_CATALOG_URL = 'https://videobrain.org/storybook/';
+const COMPONENT_CATALOG_URL = 'http://127.0.0.1:6006/';
 
 const plannedAreas = [
   {

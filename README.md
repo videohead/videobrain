@@ -60,8 +60,7 @@ The proof of concept opens into a working composition and runs locally without a
 - Transactional import validation with bounded graph and GPU resource budgets
 - Responsive editor layout and keyboard shortcuts
 - Built-in Help & About guide with quick-start recipes and contribution links
-- A production component catalog at [videobrain.org/storybook](https://videobrain.org/storybook/)
-- Provider-neutral GitHub Actions verification for application and catalog builds
+- A local Storybook component catalog (`npm run storybook`, port 6006)
 
 ## Run locally
 
@@ -85,15 +84,15 @@ Run the component catalog separately during UI development:
 npm run storybook
 ```
 
-Build the complete deployable site, including the catalog, with
-`npm run build:deploy`.
+Build the static site with `npm run build`, or the catalog with
+`npm run build:storybook`.
 
 ## Controls
 
 Reusable JSON, CSV, stream-message samples, and malformed-input cases are in
 [public/test-data/README.md](public/test-data/README.md), with expected values
 and recipes for the data controls. They are served under the app's
-`test-data/` URL after deployment.
+`test-data/` URL.
 
 The **Controllers** toolbar dialog maps MIDI notes/CC or Stream Deck through
 Bitfocus Companion to parameters, frame-source select/advance, and visual
@@ -301,8 +300,7 @@ src/store/       Commands, history, persistence, and session state
 src/components/  Editor, nodes, inspector, monitor, and application chrome
 stories/         Production-component examples and state matrices
 docs/            Architecture and MVP decision records
-infra/           CloudFormation for the production static site
-scripts/         Infrastructure bootstrap and manual deployment helpers
+scripts/         Fixture generation and graph inspection helpers
 ```
 
 The editor never owns GPU resources, and the renderer never mutates the project. See [Architecture](docs/ARCHITECTURE.md), [Graph Protocol Strategy](docs/GRAPH_PROTOCOL_STRATEGY.md), [the MVP decision](docs/MVP.md), [Model Connectors](docs/MODEL_CONNECTORS.md), [Current State](docs/CURRENT_STATE.md), and [Planned Development](docs/PLANNED_DEVELOPMENT.md) for runtime contracts, implementation boundaries, and delivery priorities.
@@ -315,11 +313,9 @@ a live tab. See [MCP Authoring](docs/MCP_AUTHORING.md) and
 
 Use the question-mark button in the app for a quick start, signal concepts, current nodes, starter recipes, device guidance, and direct contribution links.
 
-## Deployment
+## Docker
 
-Pull requests and pushes are verified by GitHub Actions. A push to `main` deploys only when the four AWS repository variables described in [the infrastructure guide](infra/README.md) are present. The workflow uses short-lived GitHub OIDC credentials; it does not require stored AWS access keys.
-
-The infrastructure helper provisions the production stack for `videobrain.org` after checking the hosted zone and existing apex records. Review its preflight output before confirming any AWS change.
+The app runs locally in Docker; see the `docker-compose.*.yml` files. No hosted or CI/CD deployment is configured.
 
 ## Status
 

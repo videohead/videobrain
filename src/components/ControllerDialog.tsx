@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Plus, Radio, Trash2, X } from 'lucide-react';
+import { Download, Plus, Radio, Trash2, Upload, X } from 'lucide-react';
 import { OPERATOR_REGISTRY, type GraphParamValue, type OperatorParamDefinition } from '../graph';
 import { useGraphDocument } from '../store';
 import { controller, type ControlMapping } from '../control/controller';
@@ -12,6 +12,25 @@ function ValueInput({ label, parameter, value, onChange }: {
   if (parameter.type === 'select') return <label>{label}<select value={String(value)} onChange={(event) => onChange(event.target.value)}>{parameter.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
   if (parameter.type !== 'number') return null;
   return <label>{label}<input type="number" min={parameter.min} max={parameter.max} step={parameter.step} value={Number(value)} onChange={(event) => onChange(event.target.valueAsNumber)} required /></label>;
+}
+
+const MAX_IMPORT_BYTES = 262144;
+
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/** http(s) origin of the relay, derived from the Companion bridge URL (ws -> http, wss -> https). */
+function relayBaseUrl(bridgeUrl: string): string {
+  try {
+    const url = new URL(bridgeUrl);
+    return `${url.protocol === 'wss:' ? 'https:' : 'http:'}//${url.host}`;
+  } catch { return 'http://127.0.0.1:8933'; }
 }
 
 export function ControllerDialog({ onClose }: { onClose: () => void }) {
@@ -31,6 +50,8 @@ export function ControllerDialog({ onClose }: { onClose: () => void }) {
   const [command, setCommand] = useState<'play' | 'pause' | 'toggle' | 'reset'>('toggle');
   const [address, setAddress] = useState('ws://127.0.0.1:8933/control-ws');
   const [token, setToken] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const node = graph.nodes.find((candidate) => candidate.id === nodeId);
   const definition = node ? OPERATOR_REGISTRY[node.kind] : null;
   const parameter = definition?.params[paramId];
@@ -49,6 +70,14 @@ export function ControllerDialog({ onClose }: { onClose: () => void }) {
     setLow(selected.type === 'number' ? selected.min : selected.type === 'boolean' ? false : selected.type === 'select' ? selected.options[0]?.value ?? '' : '');
     setHigh(selected.type === 'number' ? selected.max : selected.type === 'boolean' ? true : selected.type === 'select' ? selected.options.at(-1)?.value ?? '' : '');
     setMode(selected.type === 'number' ? 'absolute' : 'toggle');
+  };
+
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) { setNotice('That file is too large to be a mappings file.'); return; }
+    const result = controller.importMappings(await file.text());
+    setNotice(result ? `Imported ${result.imported} mapping${result.imported === 1 ? '' : 's'}. Controllers are disarmed.${result.warnings.length ? ` ${result.warnings.join(' ')}` : ''}` : null);
+    if (fileInput.current) fileInput.current.value = '';
   };
 
   const save = () => {
@@ -77,6 +106,13 @@ export function ControllerDialog({ onClose }: { onClose: () => void }) {
         </form>
       </section>
       <section aria-labelledby="mappings-title"><h3 id="mappings-title">Mappings</h3>
+        <div className="controller-actions">
+          <button type="button" className="secondary-button" disabled={state.mappings.length === 0} onClick={() => { download('videobrain-mappings.json', controller.exportMappings()); setNotice(null); }}><Download size={14} />Export mappings</button>
+          <button type="button" className="secondary-button" onClick={() => fileInput.current?.click()}><Upload size={14} />Import mappings</button>
+          <button type="button" className="secondary-button" disabled={state.mappings.length === 0} onClick={() => { download('videobrain-remote-requests.json', controller.exportRemoteRequests(relayBaseUrl(address))); setNotice(null); }}><Download size={14} />Companion requests</button>
+          <input ref={fileInput} type="file" accept="application/json,.json" hidden aria-label="Import mappings file" onChange={(event) => { void importFile(event.target.files?.[0]); }} />
+        </div>
+        {notice ? <p role="status">{notice}</p> : null}
         <div className="controller-mappings">{state.mappings.map((mapping) => <MappingRow key={mapping.id} mapping={mapping} midiEnabled={state.midiState === 'Enabled'} />)}</div>
       </section>
       <section aria-labelledby="mapping-editor-title"><h3 id="mapping-editor-title">Add / replace mapping</h3>
@@ -99,5 +135,5 @@ export function ControllerDialog({ onClose }: { onClose: () => void }) {
 }
 
 function MappingRow({ mapping, midiEnabled }: { mapping: ControlMapping; midiEnabled: boolean }) {
-  return <div className="controller-mapping"><div><strong>{mapping.name}</strong><code>{mapping.id}</code><span>{mapping.action.type === 'transport' ? mapping.action.command : `${mapping.action.nodeId} · ${mapping.action.type === 'parameter' ? `${mapping.action.paramId} · ${mapping.action.mode}` : mapping.action.mode}`}</span><span>{mapping.midi ? `${mapping.midi.deviceId} · Ch ${mapping.midi.channel} · ${mapping.midi.type.toUpperCase()} ${mapping.midi.number}` : 'No MIDI binding'}</span></div><button className="secondary-button" disabled={!midiEnabled} onClick={() => controller.learn(mapping.id)}>Learn</button><button className="icon-button" title={`Delete ${mapping.name}`} aria-label={`Delete ${mapping.name}`} onClick={() => controller.remove(mapping.id)}><Trash2 size={14} /></button></div>;
+  return <div className="controller-mapping"><div><strong>{mapping.name}</strong><code>{mapping.id}</code><span>{mapping.action.type === 'transport' ? mapping.action.command : `${mapping.action.nodeId} · ${mapping.action.type === 'parameter' ? `${mapping.action.paramId} · ${mapping.action.mode}` : mapping.action.mode}`}</span><span>{mapping.midi ? `${mapping.midi.deviceName ?? (mapping.midi.deviceId || 'unassigned')} · Ch ${mapping.midi.channel} · ${mapping.midi.type.toUpperCase()} ${mapping.midi.number}` : 'No MIDI binding'}</span>{mapping.osc ? <span>{`OSC ${mapping.osc.address} (saved; OSC input is not available yet)`}</span> : null}</div><button className="secondary-button" disabled={!midiEnabled} onClick={() => controller.learn(mapping.id)}>Learn</button><button className="icon-button" title={`Delete ${mapping.name}`} aria-label={`Delete ${mapping.name}`} onClick={() => controller.remove(mapping.id)}><Trash2 size={14} /></button></div>;
 }

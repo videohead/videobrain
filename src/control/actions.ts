@@ -1,4 +1,5 @@
 import { OPERATOR_REGISTRY, type GraphParamValue } from '../graph';
+import type { ControlEvent } from '@brain/control/protocol/events';
 import type { ProjectStoreApi } from '../store/projectStore';
 
 export type ControlAction =
@@ -6,7 +7,7 @@ export type ControlAction =
   | { type: 'source'; nodeId: string; mode: 'select' | 'advance'; index: number }
   | { type: 'transport'; command: 'play' | 'pause' | 'toggle' | 'reset' };
 
-export type ControlEvent = { type: 'value'; value: number } | { type: 'press' | 'release' };
+export type { ControlEvent };
 
 interface HeldParameter {
   nodeId: string;

@@ -167,8 +167,6 @@ server must not be created.
 - Deploy (only on explicit approval):
   `docker compose -f docker-compose.web.yml up -d --build videobrain-web`
   Production listens on `127.0.0.1:8936` with assets built for `/videobrain/`.
-- Build order matters: application build first, then Storybook into
-  `dist/storybook`, then `check:storybook-dist`.
 - Rollback: redeploy the previous image. **No image digest has been recorded for
   the current known-good deployment**, so capture one before any deploy —
   otherwise rollback is not reliably available.

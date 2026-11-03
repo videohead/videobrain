@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.control
+      additional_contexts:
+        brain-control: ../brain-control
     image: videobrain-control
     container_name: videobrain-control
     restart: unless-stopped
