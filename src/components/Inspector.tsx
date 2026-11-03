@@ -183,7 +183,7 @@ export function Inspector({
                   onGestureEnd();
                 }} />;
               }
-              if (parameter.type === 'text') {
+              if (parameter.type === 'string') {
                 const textValue =
                   typeof value === 'string' ? value : parameter.defaultValue;
                 if (parameter.multiline || node.kind === 'networkVideo') {

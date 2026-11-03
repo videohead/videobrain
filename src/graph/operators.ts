@@ -74,7 +74,7 @@ const textParam = (
   maxLength: number,
   options: { placeholder?: string; multiline?: boolean } = {},
 ): OperatorParamDefinition => ({
-  type: 'text',
+  type: 'string',
   label,
   defaultValue,
   maxLength,

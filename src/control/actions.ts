@@ -17,6 +17,13 @@ interface HeldParameter {
 }
 
 export function createControlActions(store: ProjectStoreApi, reset: () => void) {
+  /** Sets a parameter, turning the store's recorded failure into an error for the controller to report. */
+  const apply = (nodeId: string, paramId: string, value: GraphParamValue) => {
+    if (store.getState().setNodeParam(nodeId, paramId, value)) return;
+    const message = store.getState().error ?? 'The parameter could not be changed.';
+    store.getState().clearError();
+    throw new Error(message);
+  };
   const held = new Map<string, HeldParameter>();
   const pressed = new Set<string>();
 
@@ -26,7 +33,7 @@ export function createControlActions(store: ProjectStoreApi, reset: () => void) 
     if (!node) throw new Error('The mapped node is missing.');
     const definition = OPERATOR_REGISTRY[node.kind];
     const parameter = definition.params[paramId];
-    if (!parameter || parameter.type === 'text') throw new Error('This parameter cannot be controlled.');
+    if (!parameter || parameter.type === 'string') throw new Error('This parameter cannot be controlled.');
     if (document.edges.some(({ target }) => target.nodeId === nodeId &&
       (target.portId === paramId || node.kind === 'sourceSelector' && target.portId === 'trigger'))) {
       throw new Error('Disconnect the graph input before controlling this parameter.');
@@ -55,7 +62,7 @@ export function createControlActions(store: ProjectStoreApi, reset: () => void) 
     if (!entry) return;
     const node = store.getState().document.nodes.find((candidate) => candidate.id === entry.nodeId);
     if (node && Object.is(node.params[entry.paramId], entry.applied)) {
-      store.getState().setNodeParam(entry.nodeId, entry.paramId, entry.previous);
+      apply(entry.nodeId, entry.paramId, entry.previous);
     }
   };
 
@@ -76,7 +83,7 @@ export function createControlActions(store: ProjectStoreApi, reset: () => void) 
       if (node.kind !== 'frameSwitch' && node.kind !== 'sourceSelector') throw new Error('Choose a frame source router.');
       if (!Number.isInteger(action.index) || action.index < 0 || action.index > 3) throw new Error('Source index must be 0 to 3.');
       const next = action.mode === 'advance' ? (Math.round(Number(node.params.index)) + 1) % 4 : action.index;
-      store.getState().setNodeParam(node.id, 'index', next);
+      apply(node.id, 'index', next);
     } else {
       const parameter = validateValue(action.nodeId, action.paramId, action.high);
       validateValue(action.nodeId, action.paramId, action.low);
@@ -99,7 +106,7 @@ export function createControlActions(store: ProjectStoreApi, reset: () => void) 
           held.set(id, { nodeId: node.id, paramId: action.paramId, previous: node.params[action.paramId] ?? parameter.defaultValue, applied: value });
         }
       }
-      store.getState().setNodeParam(node.id, action.paramId, value);
+      apply(node.id, action.paramId, value);
     }
     if (event.type === 'press') pressed.add(id);
   };

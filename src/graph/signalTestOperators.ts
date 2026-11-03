@@ -1,7 +1,7 @@
 import type { OperatorDefinition, OperatorParamDefinition, PortType } from './types';
 
 const number = (label: string, defaultValue: number, min: number, max: number, step: number): OperatorParamDefinition => ({ type: 'number', label, defaultValue, min, max, step });
-const label: OperatorParamDefinition = { type: 'text', label: 'Label', defaultValue: '', maxLength: 80 };
+const label: OperatorParamDefinition = { type: 'string', label: 'Label', defaultValue: '', maxLength: 80 };
 const flash = number('Flash (ms)', 150, 80, 1000, 10);
 const monitor = (kind: OperatorDefinition['kind'], title: string, summary: string, type: PortType, params: Record<string, OperatorParamDefinition>): OperatorDefinition => ({
   kind, title, summary, domain: 'control', category: 'output',

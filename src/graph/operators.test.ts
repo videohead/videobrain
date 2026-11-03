@@ -62,7 +62,7 @@ describe('operator registry', () => {
               ({ value }) => value === parameter.defaultValue,
             ),
           ).toBe(true);
-        } else if (parameter.type === 'text') {
+        } else if (parameter.type === 'string') {
           expect(typeof parameter.defaultValue).toBe('string');
           expect(parameter.defaultValue.length).toBeLessThanOrEqual(
             parameter.maxLength,
@@ -291,12 +291,12 @@ describe('operator registry', () => {
       { id: 'prompt', label: 'Prompt', type: 'text.utf8', optional: false },
     ]);
     expect(definition.params.text).toMatchObject({
-      type: 'text',
+      type: 'string',
       maxLength: 4_000,
       multiline: true,
     });
     expect(definition.params.negative).toMatchObject({
-      type: 'text',
+      type: 'string',
       maxLength: 2_000,
       multiline: true,
     });

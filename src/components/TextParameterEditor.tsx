@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
 import { Check } from 'lucide-react';
-import type { TextParamDefinition } from '../graph/types';
+import type { StringParamDefinition } from '../graph/types';
 
 interface TextParameterEditorProps {
   value: string;
-  parameter: TextParamDefinition;
+  parameter: StringParamDefinition;
   label: string;
   onApply: (value: string) => void;
   onSelect?: () => void;

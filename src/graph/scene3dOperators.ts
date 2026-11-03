@@ -42,8 +42,8 @@ export const SCENE_3D_DEFINITIONS: readonly OperatorDefinition[] = [
     wireframe: select('Wireframe', 'off', ['off', 'on']), pointSize: number('Point size', 0.06, 0.01, 1),
   }),
   node('asset3d', 'Asset 3D', 'Reference an imported static GLB/glTF scene asset with an explicit placement transform; the asset is resolved from durable storage.', [], [port('assetScene', 'scene.asset')], {
-    assetId: { type: 'text', label: 'Asset ID', defaultValue: '', maxLength: 128 },
-    assetHash: { type: 'text', label: 'Content hash', defaultValue: '', maxLength: 64 },
+    assetId: { type: 'string', label: 'Asset ID', defaultValue: '', maxLength: 128 },
+    assetHash: { type: 'string', label: 'Content hash', defaultValue: '', maxLength: 64 },
     assetKind: select('Format', 'glb', ['glb', 'gltf']),
     x: number('X', 0, -1000, 1000), y: number('Y', 0, -1000, 1000), z: number('Z', 0, -1000, 1000),
     rotationX: number('Rotate X (deg)', 0, -360, 360, 1), rotationY: number('Rotate Y (deg)', 0, -360, 360, 1), rotationZ: number('Rotate Z (deg)', 0, -360, 360, 1),

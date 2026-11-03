@@ -1,3 +1,4 @@
+import type { ParamDefinition, ParamValue, ParamValues } from '@brain/control/graph/params';
 export const GRAPH_SCHEMA_VERSION = 1 as const;
 
 export const NODE_KINDS = [
@@ -93,9 +94,9 @@ export type PortType = 'frame.rgba' | 'control.f32' | 'text.utf8' | 'audio.block
 
 export type OperatorDomain = 'control' | 'frame' | 'audio' | 'display';
 
-export type GraphParamValue = number | string | boolean;
+export type GraphParamValue = ParamValue;
 
-export type GraphParams = Record<string, GraphParamValue>;
+export type GraphParams = ParamValues;
 
 export interface GraphPosition {
   x: number;
@@ -133,47 +134,14 @@ export interface PortDefinition {
   optional?: boolean;
 }
 
-export interface NumberParamDefinition {
-  type: 'number';
-  label: string;
-  defaultValue: number;
-  min: number;
-  max: number;
-  step: number;
-}
-
-export interface BooleanParamDefinition {
-  type: 'boolean';
-  label: string;
-  defaultValue: boolean;
-}
-
-export interface SelectParamOption {
-  value: string;
-  label: string;
-}
-
-export interface SelectParamDefinition {
-  type: 'select';
-  label: string;
-  defaultValue: string;
-  options: readonly SelectParamOption[];
-}
-
-export interface TextParamDefinition {
-  type: 'text';
-  label: string;
-  defaultValue: string;
-  maxLength: number;
-  placeholder?: string;
-  multiline?: boolean;
-}
-
-export type OperatorParamDefinition =
-  | NumberParamDefinition
-  | BooleanParamDefinition
-  | SelectParamDefinition
-  | TextParamDefinition;
+export type {
+  BooleanParamDefinition,
+  NumberParamDefinition,
+  SelectParamDefinition,
+  SelectParamOption,
+  StringParamDefinition,
+} from '@brain/control/graph/params';
+export type OperatorParamDefinition = ParamDefinition;
 
 export interface XYParameterLayout {
   type: 'xy';

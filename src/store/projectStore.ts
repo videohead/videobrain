@@ -1,3 +1,5 @@
+import { createAutosave, type PersistenceState } from '@brain/control/store/autosave';
+import { createHistory } from '@brain/control/store/history';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import {
@@ -39,7 +41,7 @@ export type ProjectImportResult =
   | { ok: true }
   | { ok: false; error: string };
 
-export type PersistenceState = 'saved' | 'pending' | 'failed';
+export type { PersistenceState } from '@brain/control/store/autosave';
 
 export interface ProjectStoreState {
   document: GraphDocument;
@@ -49,19 +51,22 @@ export interface ProjectStoreState {
   canRedo: boolean;
   persistenceState: PersistenceState;
   outputLayouts: readonly OutputLayout[];
+  /** The reason the last command failed. Commands never throw: they return a result and record the failure here. */
+  error: string | null;
+  clearError: () => void;
   setOutputLayouts: (layouts: readonly OutputLayout[]) => void;
   addNode: (
     kind: NodeKind,
     position: GraphPosition,
     params?: GraphParams,
-  ) => string;
+  ) => string | null;
   deleteNode: (nodeId: string) => void;
   moveNode: (nodeId: string, position: GraphPosition) => void;
   setNodeParam: (
     nodeId: string,
     paramId: string,
     value: GraphParamValue,
-  ) => void;
+  ) => boolean;
   connect: (
     source: GraphEndpoint,
     target: GraphEndpoint,
@@ -113,7 +118,7 @@ function nextEdgeId(document: GraphDocument): string {
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'The project could not be imported.';
+  return error instanceof Error ? error.message : 'The project could not be updated.';
 }
 
 export function createProjectStore(
@@ -136,45 +141,28 @@ export function createProjectStore(
     ? compileGraph(parseGraphDocument(options.initialDocument)).document
     : loadStoredProject(storage, storageKey);
 
-  const past: GraphDocument[] = [];
-  const future: GraphDocument[] = [];
-  let gestureStart: GraphDocument | null = null;
-  let gestureRecorded = false;
-
-  const pushPast = (document: GraphDocument): void => {
-    past.push(cloneGraphDocument(document));
-    if (past.length > historyLimit) {
-      past.splice(0, past.length - historyLimit);
-    }
-  };
-
-  const closeGesture = (): void => {
-    gestureStart = null;
-    gestureRecorded = false;
-  };
+  // Shared engines from @brain/control: undo/redo with gesture grouping, and debounced autosave.
+  const history = createHistory<GraphDocument>({ limit: historyLimit, clone: cloneGraphDocument });
+  const autosave = createAutosave({
+    save: () => saveStoredProject(storage, baseStore.getState().document, storageKey),
+    delayMs: autosaveDelayMs,
+    onState: (persistenceState) => baseStore.setState({ persistenceState }),
+  });
 
   const baseStore = createStore<ProjectStoreState>()((set, get) => {
     const commitDocument = (
       document: GraphDocument,
-      coalesceGesture = false,
       selectedNodeId: string | null = get().selectedNodeId,
     ): void => {
-      if (coalesceGesture && gestureStart) {
-        if (!gestureRecorded) {
-          pushPast(gestureStart);
-          future.length = 0;
-          gestureRecorded = true;
-        }
-      } else {
-        closeGesture();
-        pushPast(get().document);
-        future.length = 0;
+      if (!history.commit(get().document, document)) {
+        // Nothing changed: no undo step, but a different selection still applies.
+        if (selectedNodeId !== get().selectedNodeId) set({ selectedNodeId });
+        return;
       }
-
       set({
         document,
         selectedNodeId,
-        canUndo: past.length > 0,
+        canUndo: history.counts().canUndo,
         canRedo: false,
       });
     };
@@ -187,29 +175,38 @@ export function createProjectStore(
       canRedo: false,
       persistenceState: storage ? 'saved' : 'failed',
       outputLayouts: [],
+      error: null,
+      clearError: () => {
+        set({ error: null });
+      },
 
       addNode: (kind, position, params = {}) => {
-        if (!isFinitePosition(position)) {
-          throw new TypeError('Node position must contain finite coordinates.');
+        try {
+          if (!isFinitePosition(position)) {
+            throw new TypeError('Node position must contain finite coordinates.');
+          }
+          if (!Object.values(params).every(isValidParamValue)) {
+            throw new TypeError('Numeric parameters must be finite.');
+          }
+          const state = get();
+          if (state.document.nodes.length >= MAX_GRAPH_NODES) {
+            throw new RangeError(
+              `Graph has reached the ${MAX_GRAPH_NODES}-node limit.`,
+            );
+          }
+          let node = createGraphNode(kind, position, params);
+          while (state.document.nodes.some(({ id }) => id === node.id)) {
+            node = createGraphNode(kind, position, params);
+          }
+          commitDocument({
+            ...state.document,
+            nodes: [...state.document.nodes, node],
+          });
+          return node.id;
+        } catch (error) {
+          set({ error: errorMessage(error) });
+          return null;
         }
-        if (!Object.values(params).every(isValidParamValue)) {
-          throw new TypeError('Numeric parameters must be finite.');
-        }
-        const state = get();
-        if (state.document.nodes.length >= MAX_GRAPH_NODES) {
-          throw new RangeError(
-            `Graph has reached the ${MAX_GRAPH_NODES}-node limit.`,
-          );
-        }
-        let node = createGraphNode(kind, position, params);
-        while (state.document.nodes.some(({ id }) => id === node.id)) {
-          node = createGraphNode(kind, position, params);
-        }
-        commitDocument({
-          ...state.document,
-          nodes: [...state.document.nodes, node],
-        });
-        return node.id;
       },
 
       deleteNode: (nodeId) => {
@@ -226,70 +223,78 @@ export function createProjectStore(
                 edge.source.nodeId !== nodeId && edge.target.nodeId !== nodeId,
             ),
           },
-          false,
           state.selectedNodeId === nodeId ? null : state.selectedNodeId,
         );
       },
 
       moveNode: (nodeId, position) => {
-        if (!isFinitePosition(position)) {
-          throw new TypeError('Node position must contain finite coordinates.');
+        try {
+          if (!isFinitePosition(position)) {
+            throw new TypeError('Node position must contain finite coordinates.');
+          }
+          const state = get();
+          const node = state.document.nodes.find((candidate) => candidate.id === nodeId);
+          if (
+            !node ||
+            (node.position.x === position.x && node.position.y === position.y)
+          ) {
+            return;
+          }
+          commitDocument(
+            {
+              ...state.document,
+              nodes: state.document.nodes.map((candidate) =>
+                candidate.id === nodeId
+                  ? { ...candidate, position: { ...position } }
+                  : candidate,
+              ),
+            },
+          );
+        } catch (error) {
+          set({ error: errorMessage(error) });
         }
-        const state = get();
-        const node = state.document.nodes.find((candidate) => candidate.id === nodeId);
-        if (
-          !node ||
-          (node.position.x === position.x && node.position.y === position.y)
-        ) {
-          return;
-        }
-        commitDocument(
-          {
-            ...state.document,
-            nodes: state.document.nodes.map((candidate) =>
-              candidate.id === nodeId
-                ? { ...candidate, position: { ...position } }
-                : candidate,
-            ),
-          },
-          true,
-        );
       },
 
       setNodeParam: (nodeId, paramId, value) => {
-        if (!isValidParamValue(value)) {
-          throw new TypeError('Numeric parameters must be finite.');
+        try {
+          if (!isValidParamValue(value)) {
+            throw new TypeError('Numeric parameters must be finite.');
+          }
+          const state = get();
+          const node = state.document.nodes.find((candidate) => candidate.id === nodeId);
+          if (!node || Object.is(node.params[paramId], value)) {
+            return true;
+          }
+          const params = normalizeNodeParams(
+            node.kind,
+            { ...node.params, [paramId]: value },
+            `node "${nodeId}" parameters`,
+          );
+          commitDocument(
+            {
+              ...state.document,
+              nodes: state.document.nodes.map((candidate) =>
+                candidate.id === nodeId
+                    ? {
+                      ...candidate,
+                      params,
+                    }
+                  : candidate,
+              ),
+            },
+          );
+          return true;
+        } catch (error) {
+          set({ error: errorMessage(error) });
+          return false;
         }
-        const state = get();
-        const node = state.document.nodes.find((candidate) => candidate.id === nodeId);
-        if (!node || Object.is(node.params[paramId], value)) {
-          return;
-        }
-        const params = normalizeNodeParams(
-          node.kind,
-          { ...node.params, [paramId]: value },
-          `node "${nodeId}" parameters`,
-        );
-        commitDocument(
-          {
-            ...state.document,
-            nodes: state.document.nodes.map((candidate) =>
-              candidate.id === nodeId
-                  ? {
-                    ...candidate,
-                    params,
-                  }
-                : candidate,
-            ),
-          },
-          true,
-        );
       },
 
       connect: (source, target) => {
         const state = get();
         const validation = validateConnection(state.document, source, target);
         if (!validation.valid) {
+          set({ error: validation.message ?? 'That connection is not valid.' });
           return validation;
         }
         commitDocument({
@@ -335,24 +340,19 @@ export function createProjectStore(
       },
 
       beginGesture: () => {
-        if (!gestureStart) {
-          gestureStart = cloneGraphDocument(get().document);
-          gestureRecorded = false;
-        }
+        history.beginGesture(get().document);
       },
 
       endGesture: () => {
-        closeGesture();
+        history.endGesture();
       },
 
       undo: () => {
-        closeGesture();
-        const previous = past.pop();
+        const state = get();
+        const previous = history.undo(state.document);
         if (!previous) {
           return;
         }
-        const state = get();
-        future.push(cloneGraphDocument(state.document));
         const selectedNodeId =
           state.selectedNodeId &&
           previous.nodes.some((node) => node.id === state.selectedNodeId)
@@ -361,19 +361,17 @@ export function createProjectStore(
         set({
           document: cloneGraphDocument(previous),
           selectedNodeId,
-          canUndo: past.length > 0,
+          canUndo: history.counts().canUndo,
           canRedo: true,
         });
       },
 
       redo: () => {
-        closeGesture();
-        const next = future.pop();
+        const state = get();
+        const next = history.redo(state.document);
         if (!next) {
           return;
         }
-        const state = get();
-        pushPast(state.document);
         const selectedNodeId =
           state.selectedNodeId &&
           next.nodes.some((node) => node.id === state.selectedNodeId)
@@ -383,12 +381,12 @@ export function createProjectStore(
           document: cloneGraphDocument(next),
           selectedNodeId,
           canUndo: true,
-          canRedo: future.length > 0,
+          canRedo: history.counts().canRedo,
         });
       },
 
       resetProject: () => {
-        commitDocument(cloneGraphDocument(DEFAULT_GRAPH), false, null);
+        commitDocument(cloneGraphDocument(DEFAULT_GRAPH), null);
         set({ outputLayouts: [] });
       },
 
@@ -399,11 +397,13 @@ export function createProjectStore(
           const layouts = parsed.outputLayouts
             ? parseOutputLayouts(JSON.stringify(parsed.outputLayouts))
             : [];
-          commitDocument(document, false, null);
+          commitDocument(document, null);
           set({ outputLayouts: layouts });
           return { ok: true };
         } catch (error) {
-          return { ok: false, error: errorMessage(error) };
+          const message = errorMessage(error);
+          set({ error: message });
+          return { ok: false, error: message };
         }
       },
 
@@ -424,22 +424,6 @@ export function createProjectStore(
     };
   });
 
-  let persistenceTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const flushPersistence = (): boolean => {
-    if (persistenceTimer !== undefined) {
-      clearTimeout(persistenceTimer);
-      persistenceTimer = undefined;
-    }
-    const saved = saveStoredProject(
-      storage,
-      baseStore.getState().document,
-      storageKey,
-    );
-    baseStore.setState({ persistenceState: saved ? 'saved' : 'failed' });
-    return saved;
-  };
-
   const unsubscribe = baseStore.subscribe((state, previousState) => {
     if (state.document === previousState.document) {
       return;
@@ -448,29 +432,15 @@ export function createProjectStore(
       baseStore.setState({ persistenceState: 'failed' });
       return;
     }
-    if (persistenceTimer !== undefined) {
-      clearTimeout(persistenceTimer);
-    }
     baseStore.setState({ persistenceState: 'pending' });
-    persistenceTimer = setTimeout(() => {
-      persistenceTimer = undefined;
-      const saved = saveStoredProject(
-        storage,
-        baseStore.getState().document,
-        storageKey,
-      );
-      baseStore.setState({ persistenceState: saved ? 'saved' : 'failed' });
-    }, autosaveDelayMs);
+    autosave.schedule();
   });
 
   return Object.assign(baseStore, {
-    flushPersistence,
+    flushPersistence: () => autosave.flush(),
     dispose: () => {
       unsubscribe();
-      if (persistenceTimer !== undefined) {
-        clearTimeout(persistenceTimer);
-        persistenceTimer = undefined;
-      }
+      autosave.dispose();
     },
   });
 }

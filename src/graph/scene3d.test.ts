@@ -25,7 +25,7 @@ describe('3D descriptor budgets', () => {
     const document: GraphDocument = { schemaVersion: GRAPH_SCHEMA_VERSION, nodes: [node], edges: [] };
     expect(parseGraphDocument(serializeGraphDocument(document))).toEqual(document);
     for (const [id, parameter] of Object.entries(params)) {
-      const value = parameter.type === 'number' ? parameter.max + 1 : parameter.type === 'text' ? 'x'.repeat(parameter.maxLength + 1) : 'invalid';
+      const value = parameter.type === 'number' ? parameter.max + 1 : parameter.type === 'string' ? 'x'.repeat(parameter.maxLength + 1) : 'invalid';
       expect(() => parseGraphDocument({ ...document, nodes: [{ ...node, params: { ...node.params, [id]: value } }] })).toThrow();
     }
   });

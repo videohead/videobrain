@@ -1,6 +1,6 @@
 import type { OperatorDefinition, OperatorParamDefinition, PortDefinition } from './types';
 
-const text = (label: string, defaultValue = '', maxLength = 32768): OperatorParamDefinition => ({ type: 'text', label, defaultValue, maxLength, multiline: true });
+const text = (label: string, defaultValue = '', maxLength = 32768): OperatorParamDefinition => ({ type: 'string', label, defaultValue, maxLength, multiline: true });
 const number = (label: string, defaultValue: number, min: number, max: number): OperatorParamDefinition => ({ type: 'number', label, defaultValue, min, max, step: 1 });
 const select = (label: string, defaultValue: string, options: string[]): OperatorParamDefinition => ({ type: 'select', label, defaultValue, options: options.map((value) => ({ value, label: value })) });
 const port = (id: string, type: PortDefinition['type'], label = id): PortDefinition => ({ id, label, type, optional: true });

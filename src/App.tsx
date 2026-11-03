@@ -245,6 +245,18 @@ function Studio() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
+  // Store commands never throw; they record why they failed, and this shows it once.
+  useEffect(
+    () =>
+      projectStore.subscribe((state, previous) => {
+        if (state.error && state.error !== previous.error) {
+          notify(state.error, 'error');
+          state.clearError();
+        }
+      }),
+    [notify],
+  );
+
   // Initialize screen access on mount
   useEffect(() => {
     const host: PresentationHost = {
@@ -464,16 +476,11 @@ function Studio() {
       const position = sourceNode
         ? { x: sourceNode.position.x + 36, y: sourceNode.position.y + 46 }
         : { x: center.x - 94 + offset, y: center.y - 55 + offset };
-      try {
-        const nodeId = addNode(kind, position, sourceNode?.params);
-        selectNode(nodeId);
-        notify(`${sourceNode ? 'Duplicated' : 'Added'} ${kind}.`);
-      } catch (error) {
-        notify(
-          error instanceof Error ? error.message : 'The node could not be added.',
-          'error',
-        );
-      }
+      // A failed add is reported through the store's error state.
+      const nodeId = addNode(kind, position, sourceNode?.params);
+      if (nodeId === null) return;
+      selectNode(nodeId);
+      notify(`${sourceNode ? 'Duplicated' : 'Added'} ${kind}.`);
     },
     [addNode, graphDocument.nodes.length, notify, screenToFlowPosition, selectNode],
   );

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-12T06:24:30.962Z",
+  "generatedAt": "2026-11-03T20:02:22.093Z",
   "source": "derived from the production registry, compiler and presets",
   "protocolVersion": 1,
   "graphSchemaVersion": 1,
@@ -713,7 +713,7 @@
       ],
       "params": {
         "text": {
-          "type": "text",
+          "type": "string",
           "label": "Prompt",
           "defaultValue": "A luminous living landscape, fluid motion, cinematic color",
           "maxLength": 4000,
@@ -721,7 +721,7 @@
           "multiline": true
         },
         "negative": {
-          "type": "text",
+          "type": "string",
           "label": "Avoid",
           "defaultValue": "flicker, text, watermark, compression artifacts",
           "maxLength": 2000,
@@ -1273,14 +1273,14 @@
           ]
         },
         "url": {
-          "type": "text",
+          "type": "string",
           "label": "Stream URL",
           "defaultValue": "",
           "maxLength": 2048,
           "placeholder": "https://example.com/live.m3u8"
         },
         "stunServer": {
-          "type": "text",
+          "type": "string",
           "label": "STUN server",
           "defaultValue": "",
           "maxLength": 256,
@@ -1635,14 +1635,14 @@
           ]
         },
         "endpoint": {
-          "type": "text",
+          "type": "string",
           "label": "Endpoint",
           "defaultValue": "ws://127.0.0.1:8189/v1/stream",
           "maxLength": 2048,
           "placeholder": "wss://… or https://…"
         },
         "model": {
-          "type": "text",
+          "type": "string",
           "label": "Model",
           "defaultValue": "realtime-video",
           "maxLength": 256,
@@ -1713,7 +1713,7 @@
       ],
       "params": {
         "endpoint": {
-          "type": "text",
+          "type": "string",
           "label": "Server URL",
           "defaultValue": "http://127.0.0.1:8188/",
           "maxLength": 2048,
@@ -1735,14 +1735,14 @@
           ]
         },
         "prompt": {
-          "type": "text",
+          "type": "string",
           "label": "Prompt",
           "defaultValue": "a luminous living landscape",
           "maxLength": 2000,
           "multiline": true
         },
         "negativePrompt": {
-          "type": "text",
+          "type": "string",
           "label": "Negative prompt",
           "defaultValue": "",
           "maxLength": 2000,
@@ -2602,7 +2602,7 @@
       ],
       "params": {
         "artwork": {
-          "type": "text",
+          "type": "string",
           "label": "Artwork",
           "defaultValue": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path d=\"M80 320 C80 80 432 80 432 320 L256 432 Z\" fill=\"#ff795c\"/><circle cx=\"256\" cy=\"240\" r=\"64\" fill=\"#17191c\"/></svg>",
           "maxLength": 150000
@@ -2673,7 +2673,7 @@
       ],
       "params": {
         "text": {
-          "type": "text",
+          "type": "string",
           "label": "Text",
           "defaultValue": "VideoBrain",
           "maxLength": 4000,
@@ -2703,7 +2703,7 @@
           ]
         },
         "fontAsset": {
-          "type": "text",
+          "type": "string",
           "label": "Font asset",
           "defaultValue": "",
           "maxLength": 512064
@@ -3090,7 +3090,7 @@
       ],
       "params": {
         "source": {
-          "type": "text",
+          "type": "string",
           "label": "GLSL body",
           "defaultValue": "vec2 point = vUv * 2.0 - 1.0;\nfloat wave = 0.5 + 0.5 * cos(length(point) * 12.0 - uTime + uValue1);\noutColor = vec4(wave, vUv.y, uValue2, uValue4);",
           "maxLength": 4096,
@@ -6253,7 +6253,7 @@
       ],
       "params": {
         "text": {
-          "type": "text",
+          "type": "string",
           "label": "Text",
           "defaultValue": "Hello, VideoBrain",
           "maxLength": 32768,
@@ -6336,42 +6336,42 @@
           ]
         },
         "text": {
-          "type": "text",
+          "type": "string",
           "label": "Text",
           "defaultValue": "",
           "maxLength": 32768,
           "multiline": true
         },
         "other": {
-          "type": "text",
+          "type": "string",
           "label": "Other",
           "defaultValue": "",
           "maxLength": 32768,
           "multiline": true
         },
         "template": {
-          "type": "text",
+          "type": "string",
           "label": "Template",
           "defaultValue": "{text} {value}",
           "maxLength": 32768,
           "multiline": true
         },
         "separator": {
-          "type": "text",
+          "type": "string",
           "label": "Separator",
           "defaultValue": " ",
           "maxLength": 128,
           "multiline": true
         },
         "find": {
-          "type": "text",
+          "type": "string",
           "label": "Find",
           "defaultValue": "",
           "maxLength": 256,
           "multiline": true
         },
         "replacement": {
-          "type": "text",
+          "type": "string",
           "label": "Replacement",
           "defaultValue": "",
           "maxLength": 1024,
@@ -6496,7 +6496,7 @@
       ],
       "params": {
         "text": {
-          "type": "text",
+          "type": "string",
           "label": "Text",
           "defaultValue": "0",
           "maxLength": 32768,
@@ -6554,7 +6554,7 @@
       ],
       "params": {
         "text": {
-          "type": "text",
+          "type": "string",
           "label": "JSON",
           "defaultValue": "{\"title\":\"VideoBrain\",\"amount\":0.5}",
           "maxLength": 32768,
@@ -6604,7 +6604,7 @@
       ],
       "params": {
         "pointer": {
-          "type": "text",
+          "type": "string",
           "label": "JSON Pointer",
           "defaultValue": "/title",
           "maxLength": 1024,
@@ -6716,7 +6716,7 @@
       ],
       "params": {
         "text": {
-          "type": "text",
+          "type": "string",
           "label": "CSV",
           "defaultValue": "name,value\nAlpha,0.25\nBeta,0.75",
           "maxLength": 32768,
@@ -6881,14 +6881,14 @@
           ]
         },
         "column": {
-          "type": "text",
+          "type": "string",
           "label": "Column",
           "defaultValue": "name",
           "maxLength": 256,
           "multiline": true
         },
         "match": {
-          "type": "text",
+          "type": "string",
           "label": "Contains",
           "defaultValue": "",
           "maxLength": 1024,
@@ -6960,7 +6960,7 @@
       ],
       "params": {
         "column": {
-          "type": "text",
+          "type": "string",
           "label": "Column",
           "defaultValue": "value",
           "maxLength": 256,
@@ -7025,14 +7025,14 @@
       ],
       "params": {
         "leftKey": {
-          "type": "text",
+          "type": "string",
           "label": "Left key",
           "defaultValue": "id",
           "maxLength": 256,
           "multiline": true
         },
         "rightKey": {
-          "type": "text",
+          "type": "string",
           "label": "Right key",
           "defaultValue": "id",
           "maxLength": 256,
@@ -7080,7 +7080,7 @@
       ],
       "params": {
         "url": {
-          "type": "text",
+          "type": "string",
           "label": "URL",
           "defaultValue": "",
           "maxLength": 2048,
@@ -7136,14 +7136,14 @@
       ],
       "params": {
         "url": {
-          "type": "text",
+          "type": "string",
           "label": "URL",
           "defaultValue": "",
           "maxLength": 2048,
           "multiline": true
         },
         "text": {
-          "type": "text",
+          "type": "string",
           "label": "Send text",
           "defaultValue": "",
           "maxLength": 32768,
@@ -7191,7 +7191,7 @@
       ],
       "params": {
         "url": {
-          "type": "text",
+          "type": "string",
           "label": "URL",
           "defaultValue": "",
           "maxLength": 2048,
@@ -7247,14 +7247,14 @@
       ],
       "params": {
         "key": {
-          "type": "text",
+          "type": "string",
           "label": "Key",
           "defaultValue": "example",
           "maxLength": 64,
           "multiline": true
         },
         "text": {
-          "type": "text",
+          "type": "string",
           "label": "Write text",
           "defaultValue": "",
           "maxLength": 32768,
@@ -8740,13 +8740,13 @@
       ],
       "params": {
         "assetId": {
-          "type": "text",
+          "type": "string",
           "label": "Asset ID",
           "defaultValue": "",
           "maxLength": 128
         },
         "assetHash": {
-          "type": "text",
+          "type": "string",
           "label": "Content hash",
           "defaultValue": "",
           "maxLength": 64
@@ -10429,7 +10429,7 @@
       ],
       "params": {
         "cues": {
-          "type": "text",
+          "type": "string",
           "label": "Cues JSON",
           "defaultValue": "[{\"id\":\"open\",\"at\":0,\"value\":0},{\"id\":\"rise\",\"at\":1000,\"value\":1},{\"id\":\"close\",\"at\":3000,\"value\":0}]",
           "maxLength": 16384,
@@ -10493,7 +10493,7 @@
       ],
       "params": {
         "label": {
-          "type": "text",
+          "type": "string",
           "label": "Label",
           "defaultValue": "",
           "maxLength": 80
@@ -10554,7 +10554,7 @@
       ],
       "params": {
         "label": {
-          "type": "text",
+          "type": "string",
           "label": "Label",
           "defaultValue": "",
           "maxLength": 80
@@ -10591,7 +10591,7 @@
       ],
       "params": {
         "label": {
-          "type": "text",
+          "type": "string",
           "label": "Label",
           "defaultValue": "",
           "maxLength": 80
@@ -10636,7 +10636,7 @@
       ],
       "params": {
         "label": {
-          "type": "text",
+          "type": "string",
           "label": "Label",
           "defaultValue": "",
           "maxLength": 80

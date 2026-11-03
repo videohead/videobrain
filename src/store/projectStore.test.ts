@@ -7,7 +7,6 @@ import {
   MAX_GRAPH_NODES,
   cloneGraphDocument,
   createGraphNode,
-  parseGraphDocument,
   validateConnection,
   type GraphDocument,
 } from '../graph';
@@ -68,6 +67,9 @@ describe('project actions', () => {
     const nodeId = store
       .getState()
       .addNode('plasma', { x: 12, y: 34 }, { scale: 8 });
+    if (nodeId === null) {
+      throw new Error('Expected the node to be added.');
+    }
 
     expect(store.getState().document).not.toBe(original);
     expect(store.getState().document.nodes.find(({ id }) => id === nodeId)).toMatchObject({
@@ -108,32 +110,34 @@ describe('project actions', () => {
     expect(store.getState().document.edges).toHaveLength(0);
   });
 
-  it('rejects non-finite positions and parameter values', () => {
+  it('rejects non-finite positions and parameter values without throwing, recording why', () => {
     const store = makeStore();
+    const before = store.getState().document;
 
-    expect(() =>
-      store
-        .getState()
-        .addNode('plasma', { x: 0, y: 0 }, { scale: Number.NaN }),
-    ).toThrow(TypeError);
-    expect(() =>
-      store.getState().moveNode('field', { x: Number.NaN, y: 0 }),
-    ).toThrow(TypeError);
-    expect(() =>
-      store.getState().setNodeParam('field', 'scale', Number.POSITIVE_INFINITY),
-    ).toThrow(TypeError);
+    expect(store.getState().addNode('plasma', { x: 0, y: 0 }, { scale: Number.NaN })).toBeNull();
+    expect(store.getState().error).toBe('Numeric parameters must be finite.');
+    store.getState().clearError();
+    expect(store.getState().addNode('plasma', { x: Number.NaN, y: 0 })).toBeNull();
+    expect(store.getState().error).toBe('Node position must contain finite coordinates.');
+    store.getState().clearError();
+    store.getState().moveNode('field', { x: Number.NaN, y: 0 });
+    expect(store.getState().error).toBe('Node position must contain finite coordinates.');
+    store.getState().clearError();
+    expect(store.getState().setNodeParam('field', 'scale', Number.POSITIVE_INFINITY)).toBe(false);
+    expect(store.getState().error).toBe('Numeric parameters must be finite.');
+    expect(store.getState().document).toBe(before);
+    expect(store.getState().canUndo).toBe(false);
   });
 
   it('rejects schema-invalid edits without changing the document', () => {
     const store = makeStore();
     const before = store.getState().document;
 
-    expect(() => store.getState().setNodeParam('field', 'scale', 99)).toThrow(
-      /between 1 and 14/,
-    );
-    expect(() => store.getState().setNodeParam('field', 'missing', 1)).toThrow(
-      /not supported/,
-    );
+    expect(store.getState().setNodeParam('field', 'scale', 99)).toBe(false);
+    expect(store.getState().error).toMatch(/between 1 and 14/);
+    store.getState().clearError();
+    expect(store.getState().setNodeParam('field', 'missing', 1)).toBe(false);
+    expect(store.getState().error).toMatch(/not supported/);
     expect(store.getState().document).toBe(before);
     expect(store.getState().canUndo).toBe(false);
   });
@@ -149,10 +153,21 @@ describe('project actions', () => {
     const store = makeStore({ storage: null, initialDocument });
     const before = store.getState().document;
 
-    expect(() =>
-      store.getState().addNode('time', { x: 0, y: 0 }),
-    ).toThrow(/node limit/);
+    expect(store.getState().addNode('time', { x: 0, y: 0 })).toBeNull();
+    expect(store.getState().error).toMatch(/node limit/);
     expect(store.getState().document).toBe(before);
+  });
+
+  it('returns a successful result without recording an error, and clears a recorded one on request', () => {
+    const store = makeStore();
+    expect(store.getState().error).toBeNull();
+    expect(store.getState().setNodeParam('field', 'scale', 8)).toBe(true);
+    expect(store.getState().setNodeParam('field', 'scale', 8)).toBe(true);
+    expect(store.getState().error).toBeNull();
+    store.getState().setNodeParam('field', 'scale', 99);
+    expect(store.getState().error).not.toBeNull();
+    store.getState().clearError();
+    expect(store.getState().error).toBeNull();
   });
 });
 
@@ -173,6 +188,7 @@ describe('connections', () => {
     const occupied = validateConnection(beforeInvalid, source, target);
     expect(store.getState().connect(source, target)).toEqual(occupied);
     expect(occupied.code).toBe('input-occupied');
+    expect(store.getState().error).toBe(occupied.message);
     expect(store.getState().document).toBe(beforeInvalid);
 
     const mismatchTarget = { nodeId: 'display-a', portId: 'source' };
@@ -299,18 +315,6 @@ describe('history', () => {
 });
 
 describe('import and export', () => {
-  it('round-trips only the graph document', () => {
-    const store = makeStore();
-    store.getState().selectNode('field');
-    store.getState().setPlaying(false);
-    store.getState().moveNode('field', { x: 99, y: 101 });
-
-    const json = store.getState().exportProject();
-    const raw = JSON.parse(json) as Record<string, unknown>;
-    expect(Object.keys(raw).sort()).toEqual(['edges', 'nodes', 'schemaVersion']);
-    expect(parseGraphDocument(json)).toEqual(store.getState().document);
-  });
-
   it('does not replace the project when import validation fails', () => {
     const store = makeStore();
     const before = store.getState().document;

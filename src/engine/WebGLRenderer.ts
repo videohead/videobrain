@@ -3178,7 +3178,7 @@ export class WebGLRenderer {
 
   private textParam(compiledNode: CompiledNode, id: string): string {
     const definition = compiledNode.definition.params[id];
-    if (definition?.type !== 'text') {
+    if (definition?.type !== 'string') {
       throw new RendererError(`Text parameter "${id}" is not defined on node "${compiledNode.node.id}".`);
     }
     const value = compiledNode.node.params[id];

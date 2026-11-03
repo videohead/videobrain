@@ -1,11 +1,20 @@
+import { normalizeParams } from '@brain/control/graph/params';
+import {
+  GraphDocumentError,
+  assertJsonSize,
+  assertOnlyKeys,
+  assertUniqueIds,
+  requireFiniteNumber,
+  requireRecord,
+  requireString,
+} from '@brain/control/graph/validation';
 import { parseSchedule } from '../engine/eventTiming';
 import {
   MAX_GRAPH_EDGES,
-  MAX_GRAPH_IDENTIFIER_LENGTH,
   MAX_GRAPH_JSON_BYTES,
   MAX_GRAPH_NODES,
 } from './limits';
-import { getDefaultParams, getOperatorDefinition } from './operators';
+import { getOperatorDefinition } from './operators';
 import { validateVectorArtwork } from './vectorArtwork';
 import { decodeFontAsset } from './fontAsset';
 import {
@@ -21,129 +30,12 @@ import {
 
 let generatedId = 0;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function requireRecord(value: unknown, path: string): Record<string, unknown> {
-  if (!isRecord(value)) {
-    throw new GraphDocumentError(`${path} must be an object.`);
-  }
-  return value;
-}
-
-function assertOnlyKeys(
-  record: Readonly<Record<string, unknown>>,
-  keys: readonly string[],
-  path: string,
-): void {
-  const allowed = new Set(keys);
-  const unknownKey = Object.keys(record).find((key) => !allowed.has(key));
-  if (unknownKey !== undefined) {
-    throw new GraphDocumentError(`${path}.${unknownKey} is not supported.`);
-  }
-}
-
-function requireString(
-  value: unknown,
-  path: string,
-  maxLength = MAX_GRAPH_IDENTIFIER_LENGTH,
-): string {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new GraphDocumentError(`${path} must be a non-empty string.`);
-  }
-  if (value.length > maxLength) {
-    throw new GraphDocumentError(
-      `${path} must be at most ${maxLength} characters.`,
-    );
-  }
-  return value;
-}
-
-function requireFiniteNumber(value: unknown, path: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new GraphDocumentError(`${path} must be a finite number.`);
-  }
-  return value;
-}
-
-function utf8ByteLength(value: string): number {
-  return new TextEncoder().encode(value).byteLength;
-}
-
-function assertJsonSize(value: string): void {
-  if (
-    value.length > MAX_GRAPH_JSON_BYTES ||
-    utf8ByteLength(value) > MAX_GRAPH_JSON_BYTES
-  ) {
-    throw new GraphDocumentError(
-      `Project JSON exceeds the ${MAX_GRAPH_JSON_BYTES}-byte limit.`,
-    );
-  }
-}
-
 export function normalizeNodeParams(
   kind: NodeKind,
   value: unknown,
   path = 'params',
 ): GraphParams {
-  const record = requireRecord(value, path);
-  const definitions = getOperatorDefinition(kind).params;
-  assertOnlyKeys(record, Object.keys(definitions), path);
-  const params = getDefaultParams(kind);
-
-  for (const [key, param] of Object.entries(record)) {
-    const definition = definitions[key];
-    if (!definition) {
-      throw new GraphDocumentError(`${path}.${key} is not supported.`);
-    }
-
-    if (definition.type === 'number') {
-      if (typeof param !== 'number' || !Number.isFinite(param)) {
-        throw new GraphDocumentError(`${path}.${key} must be a finite number.`);
-      }
-      if (param < definition.min || param > definition.max) {
-        throw new GraphDocumentError(
-          `${path}.${key} must be between ${definition.min} and ${definition.max}.`,
-        );
-      }
-      params[key] = param;
-      continue;
-    }
-
-    if (definition.type === 'text') {
-      if (typeof param !== 'string') {
-        throw new GraphDocumentError(`${path}.${key} must be text.`);
-      }
-      if (param.length > definition.maxLength) {
-        throw new GraphDocumentError(
-          `${path}.${key} must be at most ${definition.maxLength} characters.`,
-        );
-      }
-      params[key] = param;
-      continue;
-    }
-
-    if (definition.type === 'boolean') {
-      if (typeof param !== 'boolean') {
-        throw new GraphDocumentError(`${path}.${key} must be boolean.`);
-      }
-      params[key] = param;
-      continue;
-    }
-
-    if (
-      typeof param !== 'string' ||
-      !definition.options.some(({ value: option }) => option === param)
-    ) {
-      throw new GraphDocumentError(
-        `${path}.${key} must be one of: ${definition.options
-          .map(({ value: option }) => option)
-          .join(', ')}.`,
-      );
-    }
-    params[key] = param;
-  }
+  const params = normalizeParams(getOperatorDefinition(kind).params, value, path);
 
   if (kind === 'cueScheduler') {
     try { parseSchedule(String(params.cues)); }
@@ -213,28 +105,13 @@ function parseEdge(value: unknown, index: number): GraphEdge {
   };
 }
 
-function assertUniqueIds(items: readonly { id: string }[], path: string): void {
-  const seen = new Set<string>();
-  for (const item of items) {
-    if (seen.has(item.id)) {
-      throw new GraphDocumentError(`${path} contains duplicate id "${item.id}".`);
-    }
-    seen.add(item.id);
-  }
-}
-
 function nextId(kind: NodeKind): string {
   generatedId += 1;
   const randomId = globalThis.crypto?.randomUUID?.();
   return randomId ?? `${kind}-${Date.now().toString(36)}-${generatedId.toString(36)}`;
 }
 
-export class GraphDocumentError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'GraphDocumentError';
-  }
-}
+export { GraphDocumentError };
 
 export function createGraphNode(
   kind: NodeKind,
@@ -269,7 +146,7 @@ export function cloneGraphDocument(document: GraphDocument): GraphDocument {
 export function parseGraphDocument(value: unknown): GraphDocument {
   let parsed: unknown = value;
   if (typeof value === 'string') {
-    assertJsonSize(value);
+    assertJsonSize(value, MAX_GRAPH_JSON_BYTES);
     try {
       parsed = JSON.parse(value) as unknown;
     } catch (error) {

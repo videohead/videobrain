@@ -19,7 +19,7 @@
     "build:storybook": "storybook build",
     "build:mcp-knowledge": "node scripts/export-graph-knowledge.mjs",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
-    "preview": "vite preview",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "control-server": "node server/control-server.mjs"
   },
   "dependencies": {

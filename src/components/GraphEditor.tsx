@@ -197,10 +197,8 @@ export function GraphEditor({
     if (!endpoints) {
       return;
     }
-    const result = onConnect(endpoints.source, endpoints.target);
-    if (!result.valid) {
-      onConnectionRejected(result.message ?? 'That connection is not valid.');
-    }
+    // A rejected connection is reported through the store's error state.
+    onConnect(endpoints.source, endpoints.target);
   };
 
   const isValidConnection = (connection: Edge | Connection): boolean => {

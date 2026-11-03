@@ -3,7 +3,7 @@ import type { NodeKind, OperatorDefinition, OperatorParamDefinition, PortDefinit
 const number = (label: string, defaultValue: number, min = -1e6, max = 1e6, step = 0.01): OperatorParamDefinition => ({ type: 'number', label, defaultValue, min, max, step });
 const boolean = (label: string, defaultValue = false): OperatorParamDefinition => ({ type: 'boolean', label, defaultValue });
 const select = (label: string, defaultValue: string, options: string[]): OperatorParamDefinition => ({ type: 'select', label, defaultValue, options: options.map((value) => ({ value, label: value })) });
-const text = (label: string, defaultValue: string): OperatorParamDefinition => ({ type: 'text', label, defaultValue, maxLength: 16384, multiline: true });
+const text = (label: string, defaultValue: string): OperatorParamDefinition => ({ type: 'string', label, defaultValue, maxLength: 16384, multiline: true });
 const port = (id: string, type: PortType): PortDefinition => ({ id, type, label: id, optional: true });
 const scalar = (id: string) => port(id, 'control.f32');
 const bool = (id: string) => port(id, 'control.bool');

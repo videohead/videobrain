@@ -663,7 +663,7 @@ export function NodeParameterControls({
             onGestureEnd();
           }} />;
         }
-        if (parameter.type === 'text') {
+        if (parameter.type === 'string') {
           const textValue =
             typeof value === 'string' ? value : parameter.defaultValue;
           if (parameter.multiline || definition.kind === 'networkVideo') {

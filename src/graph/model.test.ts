@@ -22,7 +22,7 @@ describe('graph document model', () => {
     const document: GraphDocument = { schemaVersion: GRAPH_SCHEMA_VERSION, nodes: [node], edges: [] };
     expect(parseGraphDocument(serializeGraphDocument(document))).toEqual(document);
     for (const [id, parameter] of Object.entries(params)) {
-      const invalid = parameter.type === 'text' ? 'x'.repeat(parameter.maxLength + 1) : parameter.type === 'number' ? parameter.max + 1 : 'bad-option';
+      const invalid = parameter.type === 'string' ? 'x'.repeat(parameter.maxLength + 1) : parameter.type === 'number' ? parameter.max + 1 : 'bad-option';
       expect(() => parseGraphDocument({ ...document, nodes: [{ ...node, params: { ...node.params, [id]: invalid } }] })).toThrow();
     }
   });
@@ -148,7 +148,7 @@ describe('graph document model', () => {
     );
 
     prompt.params.text = 42;
-    expect(() => parseGraphDocument(document)).toThrow(/text must be text/);
+    expect(() => parseGraphDocument(document)).toThrow(/text must be a string/);
   });
 
   it('rejects unsupported document fields and overlong identifiers', () => {
