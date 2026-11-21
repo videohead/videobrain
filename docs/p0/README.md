@@ -6,7 +6,7 @@ Version: 1.0. Date: 2026-10-11. Status: planning package; no tasks dispatched.
 
 This package turns the three P0 tracks in [Planned Development](../PLANNED_DEVELOPMENT.md)
 into assignable work. It works with a human, a local coding agent, or a multiagent
-executor using the host's LiteLLM/Metis tools. Markdown is the source of truth;
+executor using the host's LiteLLM/ tools. Markdown is the source of truth;
 no framework, agent deployment, or MCP registration is installed by these files.
 
 1. Read [AGENTS.md](../../AGENTS.md), the

@@ -10,7 +10,8 @@ necessarily present on the running site.
 | Area | Source implementation |
 | --- | --- |
 | Editor | Typed connections, node creation/movement/rewiring/deletion/duplication, parameter controls, undo/redo, command palette, collapsible library, JSON import/export, and autosave |
-| Runtime | Output-root scheduling, ordinary cycle rejection, resource budgets, WebGL2 multipass rendering, visual transport, frame pacing, diagnostics, and fullscreen preview |
+| Runtime | Output-root scheduling, ordinary cycle rejection, resource budgets, WebGL2 multipass rendering, visual transport, frame pacing, diagnostics, fullscreen preview, **multi-output composition with named outputs and presentation windows** |
+| Output Layouts | **OutputLayout and SurfaceLayout types; OutputLayoutsPanel UI for creating/editing multiple named outputs; per-output surfaces with mesh warp (up to 32×32), Bezier mask paths, blend modes (normal/add/multiply/screen), opacity, layer ordering, UV region cropping; presentationWindow module for chrome-free output windows bound to screens via Window Management API; automatic canvas mirroring from main renderer** |
 | Signals | `control.f32`, `text.utf8`, `frame.rgba`, `audio.block`, `data.json`, `data.table`, explicit `control.vec2/vec3/vec4`, `geometry.mesh`, `geometry.points`, `material.pbr`, `scene.camera`, and `scene.light` |
 | Control | Transport Time, Beat Clock, Auto Selector, Oscillator, Pointer, XY Pad, Constant, Math, Map Range, and Smooth |
 | Events/sequencing | Explicit `control.bool` and `event.trigger`, Control to Bool, Bool to Control, Compare, Logic, Trigger, Event to Control, Gate, Hold/Latch, Sample & Hold, Counter, Random, Timer, Envelope, Timed Transition, Step Sequencer, and Cue Scheduler; see [Events](EVENTS.md) |
@@ -24,7 +25,7 @@ necessarily present on the running site.
 | 3D foundation | Vector 2/3/4 and Split Vector nodes, Primitive 3D, Grid / Line 3D, Transform 3D, Camera 3D, Light 3D, PBR Material, and shared-context Three.js Render 3D; see [3D contracts](SCENE_3D.md) |
 | Audio | Audio Level, File audio, Audio Mixer, opt-in Audio Output, Audio Spectrum scalar bands, Audio Trigger, and Audio Beat Clock |
 | Models | AI Chat and Video Model built-in preview or optional compatible adapter; ComfyUI Generate queues allowlisted workflows on a user-run ComfyUI server and stores the result as a durable asset; session-only credentials |
-| Controllers | Web MIDI notes/7-bit CC Learn, browser-local parameter/source/transport mappings, and optional authenticated Bitfocus Companion bridge |
+| Controllers | Web MIDI notes/7-bit CC Learn, browser-local parameter/source/transport mappings, and optional authenticated Bitfocus Companion bridge; **Polling API (port 8934) for WebSocket-free graph sync and control events; `initializeControlBridge()` with `VITE_CONTROL_BRIDGE_URL` runtime config and graceful WebSocket error handling** |
 | Data/text | Text Source, Text Format, Number to Text, Text to Number, JSON Parse, JSON Select, JSON to Text, CSV Parse, Table to CSV, Table Transform, Table Cell, and Table Join |
 | Browser data I/O | Explicit Fetch, WebSocket, Server Events, namespaced Storage, and Inspect as a data demand root |
 | Signal troubleshooting | Signal Number, Signal Text, Signal Edge, and Signal Bang: typed zero-pass demand roots, pass-through outputs, labeled readouts, edge/event counts, and manual bangs; see [Signal tests](SIGNAL_TESTS.md) |
@@ -80,7 +81,9 @@ deployed; deferring universal migration does not mark these requirements complet
   scalar triggers and controller actions require explicit event conversion.
 - Trails/Spiral Feedback do not implement general Frame Delay/Feedback.
 - Projector Mapping is corner pinning, not named multi-display layouts, mesh
-  warping, venue edge blending, or lighting output mapping.
+  warping, venue edge blending, or lighting output mapping. **Named multi-display
+  layouts with OutputLayout/SurfaceLayout, presentation windows, and Window
+  Management API binding are implemented (M3 baseline delivered).**
 - Shape/Vector Shape remain 2D. The separate typed 3D foundation renders one
   mesh and one point/line stream per Render 3D. General 3D instancing, GPU particle
   simulation, imported assets, scene hierarchies, and public depth output remain

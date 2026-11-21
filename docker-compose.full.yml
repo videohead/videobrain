@@ -86,21 +86,13 @@ services:
     image: videobrain-mcp
     container_name: videobrain-mcp
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:8932:8932"
+    network_mode: host
     volumes:
       - .:/app
       - /app/node_modules
     working_dir: /app
     environment:
-      - VIDEOBRAIN_CONTROL_URL=http://videobrain-control:8933
+      - VIDEOBRAIN_CONTROL_URL=http://127.0.0.1:8933
       - VIDEOBRAIN_CONTROL_API_KEY=${VIDEOBRAIN_CONTROL_API_KEY}
       - VIDEOBRAIN_ROOT=/app
     command: ["python3", "/opt/videobrain-mcp/server.py"]
-    networks:
-      - default
-      - metis-network
-
-networks:
-  metis-network:
-    external: true

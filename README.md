@@ -1,3 +1,50 @@
+# ⚠️ Docker-Only Deployment
+
+**This service MUST run exclusively in Docker.** Do not attempt to run it on the host machine.
+
+## Why Docker-Only?
+
+- **Isolation**: Dependencies and configuration are contained and won't conflict with the host
+- **Resource Management**: CPU, memory, and GPU resources are properly allocated and limited
+- **Port Management**: All ports are mapped consistently through Docker networking
+- **Easy Restart**: Clean stop/start cycles through Docker Compose
+- **Consistency**: Ensures the entire stack behaves identically across environments
+
+## Startup
+
+**Use the main stack script (recommended):**
+```bash
+bash /opt/chatbot/scripts/stack start
+```
+
+**Or start this service's Docker Compose directly:**
+```bash
+cd /opt/videobrain
+docker compose up -d
+docker compose logs -f
+```
+
+## Shutdown
+
+**Via main stack script:**
+```bash
+bash /opt/chatbot/scripts/stack stop
+```
+
+**Or stop this service's Docker Compose:**
+```bash
+cd /opt/videobrain
+docker compose down
+```
+
+## Documentation
+
+For comprehensive deployment and configuration details, see:
+- [`AGENTS.md`](AGENTS.md) - Quick reference for Docker-only requirement
+- [`.github/instructions/instructions.md`](.github/instructions/instructions.md) - Full deployment guide
+
+---
+
 # VideoBrain
 
 VideoBrain is a browser-native visual signal studio. Its **Signal Graph** combines typed control, text, frame, and audio paths with a multipass GPU renderer and browser audio runtime in one static web application.
@@ -51,12 +98,24 @@ The proof of concept opens into a working composition and runs locally without a
   [Model Connectors](docs/MODEL_CONNECTORS.md#comfyui-generate-node)
 - Live WebGL2 output with play, pause, reset, fullscreen, and selectable
   display-synced/60/30 fps monitor pacing
+- **Multiple output layouts** with named outputs, per-output surfaces, mesh warp,
+  mask paths, blend modes, and layer ordering; open clean presentation windows
+  bound to specific screens via the Window Management API
+- **Presentation windows** — chrome-free output windows that mirror the renderer
+  canvas, with optional screen binding and automatic canvas mirroring
+- **Polling API** — simple HTTP server (port 8934) for graph synchronization and
+  control events without WebSockets; supports ETag conditional requests, partial
+  patch updates, and control event polling
+- **Control bridge** — explicit `initializeControlBridge()` reading
+  `VITE_CONTROL_BRIDGE_URL` at runtime, with graceful WebSocket error handling
+- **Boot diagnostics** — 4-second startup watchdog that renders errors before
+  React mounts
 - Node creation, connection, deletion, movement, and parameter editing
 - Searchable, collapsible node categories backed by the operator registry
 - A New patch menu with Blank Canvas and complete starter graphs, including Shape Studio and Gradient Lab
 - Always-visible inline sliders, selects, and XY controls synchronized with the inspector
 - Undo and redo for project edits
-- Versioned local autosave plus JSON import and export
+- Versioned local autosave plus JSON import and export (includes output layouts)
 - Transactional import validation with bounded graph and GPU resource budgets
 - Responsive editor layout and keyboard shortcuts
 - Built-in Help & About guide with quick-start recipes and contribution links
@@ -87,6 +146,35 @@ npm run storybook
 Build the static site with `npm run build`, or the catalog with
 `npm run build:storybook`.
 
+### Run with Polling API (optional)
+
+The polling API provides a WebSocket-free HTTP interface for external graph
+synchronization and control. It runs on port 8934 by default.
+
+```bash
+# Terminal 1: start the polling API
+POLLING_API_KEY=your-secret-key npm run polling:dev
+
+# Terminal 2: start the web app
+npm run dev
+```
+
+Or use Docker Compose for the full stack (web, control, polling, MCP):
+
+```bash
+docker compose -f docker-compose.full.yml up --build
+```
+
+Environment variables for the polling API:
+- `POLLING_API_KEY` — required API key (or `CONTROL_API_KEY` as fallback)
+- `POLLING_PORT` — default 8934
+- `POLLING_HOST` — default 0.0.0.0
+- `POLLING_GRAPH_FILE` — default `./data/polled-graph.json`
+
+The web app reads `VITE_CONTROL_BRIDGE_URL` at build time to enable the
+WebSocket control bridge. Set it to `wss://your-host/videobrain-control/ws`
+when deploying behind Traefik.
+
 ## Controls
 
 Reusable JSON, CSV, stream-message samples, and malformed-input cases are in
@@ -100,6 +188,27 @@ transport. MIDI access and remote control are opt-in and start disarmed.
 See [MIDI, Bitfocus Companion, and Stream Deck setup](docs/CONTROLLERS.md) for permissions, mapping,
 Companion request examples, bridge security, and current limitations.
 
+The **Output Layouts** panel (toolbar button: layout dashboard icon) creates and
+configures multiple named outputs. Each output defines a resolution, layout
+position, and a list of surfaces that map graph frame sources to regions of the
+output. Surfaces support mesh warp (up to 32×32), Bezier mask paths, blend
+modes (normal, add, multiply, screen), opacity, layer ordering, and UV region
+cropping. Press the monitor icon on an output to open a **presentation window** —
+a clean, chrome-free browser window that mirrors the compositor output. When the
+browser supports the Window Management API and the user grants permission, the
+window can be bound to a specific screen; otherwise it remains manually
+placeable.
+
+A **Polling API** (port 8934, `server/polling-api.mjs`) provides a WebSocket-free
+alternative for external control and graph synchronization. It exposes REST
+endpoints for full graph replacement (`POST /api/graph`), partial patch updates
+(`POST /api/graph/patch`), conditional graph fetching (`GET /api/graph` with
+`If-None-Match`), control event submission (`POST /api/control`), and control
+event polling (`GET /api/control/events`). All endpoints require an `X-Api-Key`
+header. The companion `PollingGraphConnector` React component (`src/components/PollingGraphConnector.tsx`)
+and `usePollingGraph` hook (`src/hooks/usePollingGraph.ts`) handle bidirectional
+sync with configurable intervals.
+
 | Action | Shortcut |
 | --- | --- |
 | Undo | `Ctrl/Cmd + Z` |
@@ -108,6 +217,8 @@ Companion request examples, bridge security, and current limitations.
 | Play or pause | `Space` while focus is outside a form control |
 | Open node search | `/` |
 | Dismiss a panel | `Escape` |
+| Open Output Layouts panel | Toolbar layout-dashboard button |
+| Open presentation window | Monitor icon on output layout card |
 
 ### Live camera and audio controls
 
@@ -298,9 +409,15 @@ src/graph/       Serializable graph model, registry, validation, and planning
 src/engine/      WebGL2 programs, texture passes, feedback state, and presentation
 src/store/       Commands, history, persistence, and session state
 src/components/  Editor, nodes, inspector, monitor, and application chrome
+server/          Polling API (port 8934) for graph sync and control events
+mcp/             MCP server for coding-agent graph authoring
 stories/         Production-component examples and state matrices
 docs/            Architecture and MVP decision records
-scripts/         Fixture generation and graph inspection helpers
+infra/           CloudFormation for the production static site
+scripts/         Fixture generation, graph inspection, infrastructure bootstrap,
+                 and manual deployment helpers
+e2e/             End-to-end browser tests (Playwright)
+tests/           Unit and integration test fixtures
 ```
 
 The editor never owns GPU resources, and the renderer never mutates the project. See [Architecture](docs/ARCHITECTURE.md), [Graph Protocol Strategy](docs/GRAPH_PROTOCOL_STRATEGY.md), [the MVP decision](docs/MVP.md), [Model Connectors](docs/MODEL_CONNECTORS.md), [Current State](docs/CURRENT_STATE.md), and [Planned Development](docs/PLANNED_DEVELOPMENT.md) for runtime contracts, implementation boundaries, and delivery priorities.
