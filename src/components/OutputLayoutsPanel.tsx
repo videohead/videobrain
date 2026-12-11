@@ -12,6 +12,11 @@ import {
   createMeshWarp,
   validateOutputLayouts,
 } from '../engine/surfaceLayout';
+import type { ScreenBinding } from '../engine/presentationWindow';
+import {
+  OUTPUT_LAYOUT_PRESETS,
+  createOutputLayoutPreset,
+} from '../engine/outputLayoutPresets';
 import { OPERATOR_REGISTRY } from '../graph';
 
 interface OutputLayoutsPanelProps {
@@ -25,6 +30,7 @@ interface OutputLayoutsPanelProps {
     }>;
   };
   onOpenPresentation: (outputId: string) => void;
+  availableScreens?: readonly ScreenBinding[];
 }
 
 function createDefaultOutput(): OutputLayout {
@@ -434,6 +440,7 @@ export function OutputLayoutsPanel({
   onChange,
   graphDocument,
   onOpenPresentation,
+  availableScreens = [],
 }: OutputLayoutsPanelProps) {
   const availableSources = useMemo(() =>
     graphDocument.nodes
@@ -455,6 +462,23 @@ export function OutputLayoutsPanel({
     const newLayout = createDefaultOutput();
     onChange([...outputLayouts, newLayout]);
   }, [outputLayouts, onChange]);
+
+  const addSingleProjector = useCallback(() => {
+    const initialSource =
+      availableSources.find((source) => source.kind === 'display') ??
+      availableSources[0];
+    if (!initialSource) {
+      return;
+    }
+    onChange([
+      ...outputLayouts,
+      createOutputLayoutPreset(
+        'single-projector',
+        initialSource.id,
+        availableScreens,
+      ),
+    ]);
+  }, [availableScreens, availableSources, onChange, outputLayouts]);
 
   const removeOutput = useCallback((outputId: string) => {
     onChange(outputLayouts.filter((layout) => layout.id !== outputId));
@@ -478,19 +502,36 @@ export function OutputLayoutsPanel({
     <section className="output-layouts-panel">
       <div className="panel-header">
         <h3>Output Layouts</h3>
-        <button
-          type="button"
-          className="primary-button"
-          onClick={addOutput}
-        >
-          <Plus size={14} /> Add Output
-        </button>
+        <div className="output-layout-header-actions">
+          {OUTPUT_LAYOUT_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="secondary-button"
+              onClick={addSingleProjector}
+              disabled={availableSources.length === 0}
+              title={preset.description}
+            >
+              <Monitor size={14} /> {preset.title}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="primary-button"
+            onClick={addOutput}
+          >
+            <Plus size={14} /> Add Output
+          </button>
+        </div>
       </div>
 
       {outputLayouts.length === 0 ? (
         <div className="output-layouts-empty">
           <p>No output layouts defined.</p>
-          <p className="hint">Add an output layout to map graph surfaces to physical displays.</p>
+          <p className="hint">
+            Use Single Projector to map the graph to a secondary display, or add
+            a custom output layout.
+          </p>
         </div>
       ) : (
         <div className="output-layouts-list">

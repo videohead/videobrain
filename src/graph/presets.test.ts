@@ -13,7 +13,7 @@ import {
 
 describe('graph presets', () => {
   it('provides unique, discoverable preset metadata', () => {
-    expect(GRAPH_PRESETS).toHaveLength(47);
+    expect(GRAPH_PRESETS).toHaveLength(48);
     expect(new Set(GRAPH_PRESETS.map(({ id }) => id)).size).toBe(
       GRAPH_PRESETS.length,
     );
@@ -70,6 +70,22 @@ describe('graph presets', () => {
 
     expect(blank.nodes).toEqual([]);
     expect(blank.edges).toEqual([]);
+  });
+
+  it('provides a complete single-projector graph path', () => {
+    const document = createGraphPreset('single-projector');
+    const compiled = compileGraph(document);
+
+    expect(compiled.displayNodes).toHaveLength(1);
+    expect(
+      document.nodes.find(({ id }) => id === 'single-projector-display')?.kind,
+    ).toBe('display');
+    expect(document.edges).toContainEqual(
+      expect.objectContaining({
+        source: { nodeId: 'single-projector-source', portId: 'frame' },
+        target: { nodeId: 'single-projector-display', portId: 'source' },
+      }),
+    );
   });
 
   it('maps Full Studio to the built-in composition', () => {

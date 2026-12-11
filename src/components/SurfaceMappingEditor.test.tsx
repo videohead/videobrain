@@ -83,6 +83,7 @@ function Harness({
         {JSON.stringify({
           warp: state.outputs[0]?.surfaces[0]?.warp?.displacements,
           masks: state.outputs[0]?.surfaces[0]?.maskPaths.length,
+          feather: state.outputs[0]?.surfaces[0]?.maskPaths[0]?.feather,
           locked: state.locked,
           errors: state.errors,
         })}
@@ -95,6 +96,7 @@ const probe = () =>
   JSON.parse(screen.getByTestId('probe').textContent ?? '{}') as {
     warp?: { x: number; y: number }[];
     masks: number;
+    feather?: number;
     locked: string[];
     errors: string[];
   };
@@ -234,6 +236,61 @@ describe('SurfaceMappingEditor', () => {
     const slider = screen.getByLabelText('Mask feather');
     fireEvent.change(slider, { target: { value: '0.3' } });
     expect((slider as HTMLInputElement).value).toBe('0.3');
+  });
+
+  it('commits a typed mask feather value', () => {
+    render(
+      <Harness
+        initial={{
+          maskPaths: [
+            createMaskPath(rectangleMaskNodes(0.2, 0.2, 0.8, 0.8), true, 0),
+          ],
+        }}
+      />,
+    );
+    const input = screen.getByLabelText('Mask feather value');
+    expect((input as HTMLInputElement).value).toBe('0.00');
+    fireEvent.change(input, { target: { value: '0.42' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(probe().feather).toBeCloseTo(0.42, 2);
+    expect((input as HTMLInputElement).value).toBe('0.42');
+  });
+
+  it('clamps and snaps a typed mask feather value', () => {
+    render(
+      <Harness
+        initial={{
+          maskPaths: [
+            createMaskPath(rectangleMaskNodes(0.2, 0.2, 0.8, 0.8), true, 0),
+          ],
+        }}
+      />,
+    );
+    const input = screen.getByLabelText('Mask feather value');
+    fireEvent.change(input, { target: { value: '1.7' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(probe().feather).toBe(1);
+    fireEvent.change(input, { target: { value: '0.337' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(probe().feather).toBeCloseTo(0.34, 2);
+  });
+
+  it('disables the typed feather value when the surface is locked', () => {
+    stubBounds();
+    render(
+      <Harness
+        initial={{
+          maskPaths: [
+            createMaskPath(rectangleMaskNodes(0.2, 0.2, 0.8, 0.8), true, 0),
+          ],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Lock surface' }));
+    expect(
+      (screen.getByLabelText('Mask feather value') as HTMLInputElement)
+        .disabled,
+    ).toBe(true);
   });
 
   it('removes every mask', () => {

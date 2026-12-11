@@ -23,7 +23,7 @@
     "control-server": "node server/control-server.mjs"
   },
   "dependencies": {
-    "@brain/control": "file:../brain-control",
+    "@brain/control": "file:../controlbrain",
     "@shaderfrog/glsl-parser": "7.0.1",
     "@xyflow/react": "^12.11.6",
     "dashjs": "5.2.1",

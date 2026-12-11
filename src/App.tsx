@@ -69,11 +69,20 @@ import {
   type PresentationHost,
   type ScreenBinding,
 } from './engine/presentationWindow';
+import { createOutputLayoutPreset } from './engine/outputLayoutPresets';
 
 interface ToastState {
   id: number;
   message: string;
   tone: 'success' | 'error';
+}
+
+/** Non-standard Window Management API, typed loosely since TS DOM lib lacks it. */
+function getWindowScreenDetails(): PresentationHost['getScreenDetails'] {
+  const candidate = (window as { getScreenDetails?: unknown }).getScreenDetails;
+  return typeof candidate === 'function'
+    ? (candidate as PresentationHost['getScreenDetails'])
+    : undefined;
 }
 
 export function App() {
@@ -261,9 +270,9 @@ function Studio() {
   useEffect(() => {
     const host: PresentationHost = {
       open: (url, target, features) => window.open(url, target, features),
-      getScreenDetails: (window as any).getScreenDetails,
+      getScreenDetails: getWindowScreenDetails(),
     };
-    requestScreens(host).then((access) => {
+    void requestScreens(host).then((access) => {
       if (access.state === 'granted') {
         setAvailableScreens([...access.screens]);
       }
@@ -271,13 +280,13 @@ function Studio() {
   }, []);
 
   const openPresentationWindow = useCallback(
-    async (outputId: string) => {
+    (outputId: string) => {
       const layout = outputLayouts.find((l) => l.id === outputId);
       if (!layout) return;
 
       const host: PresentationHost = {
         open: (url, target, features) => window.open(url, target, features),
-        getScreenDetails: (window as any).getScreenDetails,
+        getScreenDetails: getWindowScreenDetails(),
       };
 
       // Find a screen if user has granted permission
@@ -535,6 +544,15 @@ function Studio() {
         notify(result.error ?? 'The starter graph could not be loaded.', 'error');
         return;
       }
+      if (presetId === 'single-projector') {
+        setOutputLayouts([
+          createOutputLayoutPreset(
+            'single-projector',
+            'single-projector-display',
+            availableScreens,
+          ),
+        ]);
+      }
       setResetToken((token) => token + 1);
       window.requestAnimationFrame(() => {
         void fitView({ padding: 0.12, minZoom: 0.45, maxZoom: 1.05 });
@@ -545,9 +563,11 @@ function Studio() {
       disableCamera,
       disableMicrophone,
       fitView,
+      availableScreens,
       importProject,
       notify,
       resetVideoModels,
+      setOutputLayouts,
     ],
   );
 
@@ -734,6 +754,7 @@ function Studio() {
               onChange={setOutputLayouts}
               graphDocument={graphDocument}
               onOpenPresentation={openPresentationWindow}
+              availableScreens={availableScreens}
             />
           ) : (
             <Inspector

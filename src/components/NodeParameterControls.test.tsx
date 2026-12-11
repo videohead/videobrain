@@ -43,6 +43,32 @@ describe('NodeParameterControls', () => {
     expect(props.onParamChange).toHaveBeenCalledWith('gradient-1', 'stop3Position', 0.5);
     expect(props.onParamChange).toHaveBeenLastCalledWith('gradient-1', 'stopCount', 3);
   });
+  it('commits a typed gradient stop position and alpha percentage', () => {
+    const props = renderControls('gradient');
+    const position = screen.getByRole('textbox', {
+      name: 'Gradient Stop 1 Position value',
+    });
+    expect(position).toHaveValue('0%');
+    fireEvent.change(position, { target: { value: '25%' } });
+    fireEvent.keyDown(position, { key: 'Enter' });
+    expect(props.onParamChange).toHaveBeenCalledWith(
+      'gradient-1',
+      'stop1Position',
+      0.25,
+    );
+
+    const alpha = screen.getByRole('textbox', {
+      name: 'Gradient Stop 1 Alpha value',
+    });
+    fireEvent.change(alpha, { target: { value: '35%' } });
+    fireEvent.keyDown(alpha, { key: 'Enter' });
+    expect(props.onParamChange).toHaveBeenCalledWith(
+      'gradient-1',
+      'stop1Alpha',
+      0.35,
+    );
+  });
+
   it('renders every numeric value as a compact node-safe slider', () => {
     renderControls('oscillator');
 
@@ -85,6 +111,47 @@ describe('NodeParameterControls', () => {
       2.5,
     );
     expect(props.onGestureEnd).toHaveBeenCalledOnce();
+  });
+
+  it('commits a typed numeric value clamped and snapped to the step', () => {
+    const props = renderControls('oscillator');
+    const valueInput = screen.getByRole('textbox', {
+      name: 'Oscillator Frequency value',
+    });
+
+    fireEvent.focus(valueInput);
+    fireEvent.change(valueInput, { target: { value: '2.567' } });
+    fireEvent.blur(valueInput);
+
+    expect(props.onGestureStart).toHaveBeenCalledOnce();
+    expect(props.onParamChange).toHaveBeenCalledWith(
+      'oscillator-1',
+      'frequency',
+      2.57,
+    );
+    expect(props.onGestureEnd).toHaveBeenCalledOnce();
+  });
+
+  it('reverts the typed value when it is out of range or unparsable', () => {
+    const props = renderControls('oscillator');
+    const valueInput = screen.getByRole('textbox', {
+      name: 'Oscillator Frequency value',
+    });
+
+    fireEvent.focus(valueInput);
+    fireEvent.change(valueInput, { target: { value: '999' } });
+    fireEvent.blur(valueInput);
+    expect(props.onParamChange).toHaveBeenCalledWith(
+      'oscillator-1',
+      'frequency',
+      8,
+    );
+
+    fireEvent.focus(valueInput);
+    fireEvent.change(valueInput, { target: { value: 'abc' } });
+    fireEvent.blur(valueInput);
+    expect(props.onParamChange).toHaveBeenCalledTimes(1);
+    expect(valueInput).toHaveValue('0.12');
   });
 
   it('gives each analysis band a draggable frequency and Q handle beside its sliders', () => {

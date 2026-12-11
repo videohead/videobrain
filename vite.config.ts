@@ -4,8 +4,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   server: {
-    // @brain/control is linked from a sibling directory (mounted at /brain-control in Docker).
-    fs: { allow: ['.', '../brain-control', '/brain-control'] },
+    // @brain/control is linked from a sibling directory (mounted at /controlbrain in Docker).
+    fs: { allow: ['.', '../controlbrain', '/controlbrain'] },
   },
   build: {
     target: 'es2022',

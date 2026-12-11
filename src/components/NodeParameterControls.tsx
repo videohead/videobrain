@@ -1,7 +1,12 @@
 import { useRef } from 'react';
 import type { GraphParamValue, OperatorDefinition } from '../graph';
 import { bandResponse } from '../engine';
-import { formatParameterNumber } from './parameterFormatting';
+import {
+  clamp,
+  formatParameterNumber,
+  snapToStep,
+} from './parameterFormatting';
+import { NumericValueInput } from './NumericValueInput';
 import { VectorArtworkControl } from './VectorArtworkControl';
 import { TextParameterEditor } from './TextParameterEditor';
 import { GradientStopControls } from './GradientStopControls';
@@ -40,15 +45,6 @@ const XY_ADJUSTMENT_KEYS = new Set([
   'End',
   'Home',
 ]);
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-function snapToStep(value: number, min: number, max: number, step: number): number {
-  const snapped = min + Math.round((value - min) / step) * step;
-  return Number(clamp(snapped, min, max).toFixed(10));
-}
 
 export function NodeParameterControls({
   nodeId,
@@ -775,7 +771,7 @@ export function NodeParameterControls({
         );
 
         return (
-          <label className="node-parameter node-parameter-number" key={paramId}>
+          <div className="node-parameter node-parameter-number" key={paramId}>
             <span className="node-parameter-label">{parameter.label}</span>
             <input
               className="nodrag nopan nowheel"
@@ -817,8 +813,23 @@ export function NodeParameterControls({
                 onParamChange(nodeId, paramId, Number(event.target.value));
               }}
             />
-            <output>{formatParameterNumber(numericValue, parameter.step)}</output>
-          </label>
+            <NumericValueInput
+              className="node-parameter-value nodrag nopan nowheel"
+              value={numericValue}
+              step={parameter.step}
+              min={parameter.min}
+              max={parameter.max}
+              label={`${definition.title} ${parameter.label}`}
+              onCommit={(next) => {
+                onGestureStart();
+                try {
+                  onParamChange(nodeId, paramId, next);
+                } finally {
+                  onGestureEnd();
+                }
+              }}
+            />
+          </div>
         );
       })}
     </div>

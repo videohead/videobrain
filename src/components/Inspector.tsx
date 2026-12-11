@@ -16,7 +16,7 @@ import type {
   VideoFacingMode,
   VideoInputState,
 } from '../hooks/useVideoInput';
-import { formatParameterNumber } from './parameterFormatting';
+import { NumericValueInput } from './NumericValueInput';
 import { DOMAIN_LABELS, OPERATOR_META } from './operatorMeta';
 import { VectorArtworkControl } from './VectorArtworkControl';
 import { TextParameterEditor } from './TextParameterEditor';
@@ -267,12 +267,21 @@ export function Inspector({
               const numericValue = typeof value === 'number' ? value : parameter.defaultValue;
               const progress = ((numericValue - parameter.min) / (parameter.max - parameter.min)) * 100;
               return (
-                <label className="parameter-row" key={paramId}>
+                <div className="parameter-row" key={paramId}>
                   <span className="parameter-label-row">
                     <span className="parameter-label">{parameter.label}</span>
-                    <output className="parameter-value">
-                      {formatParameterNumber(numericValue, parameter.step)}
-                    </output>
+                    <NumericValueInput
+                      className="parameter-value"
+                      value={numericValue}
+                      step={parameter.step}
+                      min={parameter.min}
+                      max={parameter.max}
+                      label={`${definition.title} ${parameter.label}`}
+                      onCommit={(next) => {
+                        onGestureStart();
+                        try { onParamChange(node.id, paramId, next); } finally { onGestureEnd(); }
+                      }}
+                    />
                   </span>
                   <input
                     type="range"
@@ -287,7 +296,7 @@ export function Inspector({
                     onChange={(event) => onParamChange(node.id, paramId, Number(event.target.value))}
                   />
                   <span className="parameter-help">{parameter.min} — {parameter.max}</span>
-                </label>
+                </div>
               );
             })}
           </div>

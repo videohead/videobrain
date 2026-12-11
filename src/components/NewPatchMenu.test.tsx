@@ -55,6 +55,10 @@ describe('NewPatchMenu', () => {
     ).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(
+      screen.getByRole('menuitem', { name: /Single Projector/ }),
+    ).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(
       screen.getByRole('menuitem', { name: /Full Studio/ }),
     ).toHaveFocus();
 

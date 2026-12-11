@@ -2,6 +2,7 @@ import { Minus, Plus } from 'lucide-react';
 import { useRef } from 'react';
 import type { GraphParams, OperatorDefinition } from '../graph/types';
 import { getGradientStops, GRADIENT_STOP_IDS } from '../graph/gradient';
+import { NumericValueInput } from './NumericValueInput';
 
 interface GradientStopControlsProps {
   definition: OperatorDefinition;
@@ -83,15 +84,25 @@ export function GradientStopControls({ definition, params, onChange, onGestureSt
                 if (parameter?.type !== 'number') return null;
                 const value = field === 'Position' ? stop.position : stop.alpha;
                 return (
-                  <label className="gradient-stop-value" key={field}>
+                  <div className="gradient-stop-value" key={field}>
                     <span>{field}</span>
                     <input className="nodrag nopan nowheel" type="range" min={parameter.min} max={parameter.max} step={parameter.step} value={value}
                       aria-label={`Gradient Stop ${index + 1} ${field}`} onFocus={start} onBlur={end}
                       onPointerDown={start} onPointerUp={end} onPointerCancel={end}
                       onKeyDown={start} onKeyUp={end}
                       onChange={(event) => onChange(`${id}${field}`, Number(event.target.value))} />
-                    <output>{Math.round(value * 100)}%</output>
-                  </label>
+                    <NumericValueInput className="gradient-stop-value-output nodrag nopan nowheel" value={value} step={parameter.step} min={parameter.min} max={parameter.max}
+                      label={`Gradient Stop ${index + 1} ${field}`}
+                      format={(current) => `${Math.round(current * 100)}%`}
+                      parse={(text) => {
+                        const match = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*%?$/.exec(text.trim());
+                        return match ? Number(match[1]) / 100 : null;
+                      }}
+                      onCommit={(next) => {
+                        start();
+                        try { onChange(`${id}${field}`, next); } finally { end(); }
+                      }} />
+                  </div>
                 );
               })}
             </div>

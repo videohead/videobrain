@@ -7,9 +7,9 @@ ENV NODE_ENV=production \
     CONTROL_HOST=0.0.0.0 \
     CONTROL_PORT=8933
 
-# Shared control package (relay/Companion server code), linked as file:../brain-control.
-COPY --from=brain-control . /brain-control
-RUN cd /brain-control && npm ci --omit=dev
+# Shared control package (relay/Companion server code), linked as file:../controlbrain.
+COPY --from=brain-control . /controlbrain
+RUN cd /controlbrain && npm ci --omit=dev
 
 WORKDIR /app
 COPY package.json package-lock.json ./

@@ -1699,7 +1699,7 @@ test('adds, inspects, edits, and undoes a node', async ({ page }) => {
   const inspectorScale = page
     .locator('.parameter-row')
     .filter({ hasText: 'Scale' })
-    .locator('input');
+    .locator('input[type="range"]');
   const before = Number(await inlineScale.inputValue());
   const nodePosition = await addedNode.evaluate(
     (element) => element.parentElement?.getAttribute('style'),

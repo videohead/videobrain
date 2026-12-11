@@ -18,6 +18,12 @@ export const GRAPH_PRESETS = [
     description: 'An empty graph ready for your own nodes.',
   },
   {
+    id: 'single-projector',
+    title: 'Single Projector',
+    description:
+      'A full-frame visual and output layout for one projector on a secondary display.',
+  },
+  {
     id: 'full-studio',
     title: 'Full Studio',
     description: 'A broad built-in tour of signals, visuals, and models.',
@@ -1362,6 +1368,42 @@ function createProjectionMappingLabGraph(): GraphDocument {
   );
 }
 
+function createSingleProjectorGraph(): GraphDocument {
+  return graph(
+    [
+      createGraphNode(
+        'gradient',
+        { x: -240, y: 0 },
+        {
+          mode: 'radial',
+          radius: 0.7,
+          stopCount: 3,
+          stop1Red: 0.18,
+          stop1Green: 0.31,
+          stop1Blue: 1,
+          stop2Red: 0.1,
+          stop2Green: 0.83,
+          stop2Blue: 0.77,
+          stop3Red: 0.04,
+          stop3Green: 0.06,
+          stop3Blue: 0.12,
+        },
+        'single-projector-source',
+      ),
+      createGraphNode('display', { x: 120, y: 0 }, {}, 'single-projector-display'),
+    ],
+    [
+      edge(
+        'single-projector-output',
+        'single-projector-source',
+        'frame',
+        'single-projector-display',
+        'source',
+      ),
+    ],
+  );
+}
+
 function createLiveSourceSelectGraph(): GraphDocument {
   return graph(
     [
@@ -1619,6 +1661,7 @@ const PRESET_FACTORIES: Readonly<
     ],
   ),
   blank: createBlankGraph,
+  'single-projector': createSingleProjectorGraph,
   'full-studio': createDefaultGraph,
   'beat-color': createBeatColorGraph,
   'spiral-feedback-lab': createSpiralFeedbackLabGraph,

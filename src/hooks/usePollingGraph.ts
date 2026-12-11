@@ -22,6 +22,16 @@ interface ControlEvent {
   requestId: string;
 }
 
+/** Safely extracts a human-readable error string from a non-OK Response body. */
+async function readErrorBody(res: Response): Promise<string | null> {
+  const body: unknown = await res.json().catch(() => null);
+  if (body && typeof body === 'object' && 'error' in body) {
+    const message = (body as Record<string, unknown>).error;
+    return typeof message === 'string' ? message : null;
+  }
+  return null;
+}
+
 export function usePollingGraph({
   baseUrl,
   apiKey,
@@ -60,7 +70,7 @@ export function usePollingGraph({
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-      const data: { graph: GraphDocument; timestamp: string } = await res.json();
+      const data = (await res.json()) as { graph: GraphDocument; timestamp: string };
       const etag = res.headers.get('ETag');
       if (etag !== null) etagRef.current = etag;
       setGraph(data.graph);
@@ -90,7 +100,7 @@ export function usePollingGraph({
         headers,
       });
       if (!res.ok) return;
-      const data: { events: Array<{ id: string; mappingId: string; event: { type: 'press' | 'release' | 'value'; value?: number }; timestamp: string; requestId: string }> } = await res.json();
+      const data = (await res.json()) as { events: Array<{ id: string; mappingId: string; event: { type: 'press' | 'release' | 'value'; value?: number }; timestamp: string; requestId: string }> };
       if (data.events.length > 0) {
         const lastEvent = data.events.at(-1);
         if (!lastEvent) return;
@@ -113,8 +123,8 @@ export function usePollingGraph({
         body: JSON.stringify(graph),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(err.error || `HTTP ${res.status}`);
+        const err = await readErrorBody(res);
+        throw new Error(err ?? `HTTP ${res.status}`);
       }
       return true;
     } catch (err) {
@@ -123,7 +133,7 @@ export function usePollingGraph({
     }
   }, [baseUrl, apiKey]);
 
-  const patchGraph = useCallback(async (patch: { nodes?: any[]; edges?: any[] }) => {
+  const patchGraph = useCallback(async (patch: { nodes?: unknown[]; edges?: unknown[] }) => {
     try {
       const res = await window.fetch(`${baseUrl}/api/graph/patch`, {
         method: 'POST',
@@ -134,8 +144,8 @@ export function usePollingGraph({
         body: JSON.stringify(patch),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(err.error || `HTTP ${res.status}`);
+        const err = await readErrorBody(res);
+        throw new Error(err ?? `HTTP ${res.status}`);
       }
       return true;
     } catch (err) {
@@ -155,8 +165,8 @@ export function usePollingGraph({
         body: JSON.stringify({ mappingId, event, requestId: requestId || crypto.randomUUID() }),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Unknown error' }));
-        throw new Error(err.error || `HTTP ${res.status}`);
+        const err = await readErrorBody(res);
+        throw new Error(err ?? `HTTP ${res.status}`);
       }
       return true;
     } catch (err) {
@@ -171,8 +181,10 @@ export function usePollingGraph({
       await fetchGraph();
       await fetchEvents();
     };
-    doPoll();
-    intervalRef.current = window.setInterval(doPoll, intervalMs);
+    void doPoll();
+    intervalRef.current = window.setInterval(() => {
+      void doPoll();
+    }, intervalMs);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
       abortControllerRef.current?.abort();

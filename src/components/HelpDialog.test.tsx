@@ -143,6 +143,15 @@ describe('HelpDialog', () => {
       'href',
       'https://github.com/blechdom/videobrain/blob/main/docs/PLANNED_DEVELOPMENT.md',
     );
+    expect(screen.getAllByRole('link', { name: /user guide/i })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: /Open the full user guide/ })).toHaveAttribute(
+      'href',
+      'help.html',
+    );
+    expect(screen.getByRole('link', { name: 'User guide' })).toHaveAttribute(
+      'href',
+      'help.html',
+    );
     expect(
       screen.getByRole('link', { name: /Component catalog/ }),
     ).toHaveAttribute('href', 'http://127.0.0.1:6006/');

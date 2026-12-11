@@ -410,7 +410,7 @@ export function createProjectStore(
       exportProject: () => {
         const state = get();
         const graphJson = serializeGraphDocument(state.document);
-        const graphObj = JSON.parse(graphJson);
+        const graphObj = JSON.parse(graphJson) as Record<string, unknown>;
         const withLayouts = {
           ...graphObj,
           outputLayouts: state.outputLayouts,

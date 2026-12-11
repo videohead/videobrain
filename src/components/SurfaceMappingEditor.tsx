@@ -42,6 +42,7 @@ import {
   type EditorSelection,
   type SurfaceEditorState,
 } from '../engine/surfaceEditor';
+import { NumericValueInput } from './NumericValueInput';
 
 export type MappingTool = 'select' | 'mask' | 'freehand';
 
@@ -364,7 +365,7 @@ export function SurfaceMappingEditor({
             />
           </label>
 
-          <label className="surface-mapping-field">
+          <div className="surface-mapping-field">
             <span>Feather</span>
             <input
               type="range"
@@ -385,7 +386,27 @@ export function SurfaceMappingEditor({
                 )
               }
             />
-          </label>
+            <NumericValueInput
+              className="surface-mapping-feather-value"
+              value={activeMask?.feather ?? 0}
+              step={0.01}
+              min={0}
+              max={1}
+              label="Mask feather"
+              disabled={locked || !activeMask}
+              format={(current) => current.toFixed(2)}
+              onCommit={(next) =>
+                onChange(
+                  setMaskFeather(
+                    state,
+                    surfaceId,
+                    activeMaskIndex,
+                    next,
+                  ),
+                )
+              }
+            />
+          </div>
 
           <div className="surface-mapping-group" role="group" aria-label="Layout">
             <button

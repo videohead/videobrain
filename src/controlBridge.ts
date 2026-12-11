@@ -70,7 +70,7 @@ export const controlBridgeInitialized = true;
 
 // Export initializeControlBridge for explicit initialization
 export function initializeControlBridge(): void {
-  const url = import.meta.env.VITE_CONTROL_BRIDGE_URL as string | undefined;
+  const url: string | undefined = import.meta.env.VITE_CONTROL_BRIDGE_URL;
   if (url) {
     startControlBridge(url);
   }

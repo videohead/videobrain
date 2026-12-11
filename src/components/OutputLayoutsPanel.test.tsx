@@ -40,6 +40,64 @@ function graphWithDisplay(wired: boolean): GraphDocument {
 }
 
 describe('OutputLayoutsPanel', () => {
+  it('creates a full-frame preset for a secondary projector', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <OutputLayoutsPanel
+        outputLayouts={[]}
+        onChange={onChange}
+        graphDocument={graphWithDisplay(true)}
+        availableScreens={[
+          {
+            id: '0:Laptop',
+            label: 'Laptop',
+            width: 1728,
+            height: 1117,
+            left: 0,
+            top: 0,
+            isPrimary: true,
+            isInternal: true,
+          },
+          {
+            id: '1:Projector',
+            label: 'Projector',
+            width: 3840,
+            height: 2160,
+            left: 1728,
+            top: 0,
+            isPrimary: false,
+            isInternal: false,
+          },
+        ]}
+        onOpenPresentation={() => undefined}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Single Projector' }),
+    );
+
+    const nextLayouts = onChange.mock.calls.at(-1)?.[0] as readonly OutputLayout[];
+    expect(nextLayouts).toHaveLength(1);
+    expect(nextLayouts[0]).toMatchObject({
+      name: 'Projector — Secondary Display',
+      width: 3840,
+      height: 2160,
+      layoutX: 0,
+      layoutY: 0,
+    });
+    expect(nextLayouts[0]?.surfaces).toHaveLength(1);
+    expect(nextLayouts[0]?.surfaces[0]).toMatchObject({
+      sourceNodeId: 'display-1',
+      outputId: nextLayouts[0]?.id,
+      sourceUvRegion: { u0: 0, v0: 0, u1: 1, v1: 1 },
+      layerIndex: 0,
+      visible: true,
+      opacity: 1,
+    });
+  });
+
   it('offers routed Display nodes as assignable output sources', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

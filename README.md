@@ -14,7 +14,7 @@
 
 **Use the main stack script (recommended):**
 ```bash
-bash /opt/chatbot/scripts/stack start
+bash /opt/core-services/scripts/stack start
 ```
 
 **Or start this service's Docker Compose directly:**
@@ -28,7 +28,7 @@ docker compose logs -f
 
 **Via main stack script:**
 ```bash
-bash /opt/chatbot/scripts/stack stop
+bash /opt/core-services/scripts/stack stop
 ```
 
 **Or stop this service's Docker Compose:**
@@ -193,11 +193,14 @@ configures multiple named outputs. Each output defines a resolution, layout
 position, and a list of surfaces that map graph frame sources to regions of the
 output. Surfaces support mesh warp (up to 32×32), Bezier mask paths, blend
 modes (normal, add, multiply, screen), opacity, layer ordering, and UV region
-cropping. Press the monitor icon on an output to open a **presentation window** —
-a clean, chrome-free browser window that mirrors the compositor output. When the
-browser supports the Window Management API and the user grants permission, the
-window can be bound to a specific screen; otherwise it remains manually
-placeable.
+cropping. The **Single Projector** starter in **New Patch** creates a ready-to-
+run visual, a full-frame output, and a routed Display source; it adopts the
+detected secondary screen's resolution. The same preset is available from the
+Output Layouts panel for an existing graph. Press the monitor icon on an output
+to open a **presentation window** — a clean, chrome-free browser window that
+mirrors the compositor output. When the browser supports the Window Management
+API and the user grants permission, the window is placed on a non-primary screen
+when available; otherwise it remains manually placeable.
 
 A **Polling API** (port 8934, `server/polling-api.mjs`) provides a WebSocket-free
 alternative for external control and graph synchronization. It exposes REST

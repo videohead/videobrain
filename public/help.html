@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="VideoBrain user guide — a browser-native visual signal studio. Learn the Signal Graph, signal types, nodes, starters, audio, camera, controllers, output layouts, and model connectors." />
+  <title>VideoBrain User Guide</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080a0f;
+      --surface: #10131a;
+      --surface-raised: #161a22;
+      --surface-soft: #1c2029;
+      --line: #292e39;
+      --line-bright: #3b424f;
+      --ink: #f3f5ed;
+      --muted: #9299a7;
+      --dim: #656c78;
+      --acid: #d8ff5f;
+      --cyan: #65ddff;
+      --coral: #ff795c;
+      --violet: #a88cff;
+      --text-signal: #ffcf6a;
+      --audio: #ffb84d;
+      --danger: #ff6b73;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 85% -10%, rgb(101 221 255 / 7%), transparent 32rem),
+        radial-gradient(circle at 5% 0, rgb(216 255 95 / 5%), transparent 26rem),
+        var(--bg);
+      font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      line-height: 1.6;
+    }
+
+    a { color: var(--cyan); }
+
+    code, kbd, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    kbd {
+      padding: 2px 6px;
+      color: var(--acid);
+      border: 1px solid var(--line-bright);
+      border-radius: 5px;
+      background: #090b10;
+      font-size: 0.78em;
+      white-space: nowrap;
+    }
+
+    .page {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: 0;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 20px 80px;
+    }
+
+    .toc {
+      position: sticky;
+      top: 24px;
+      align-self: start;
+      max-height: calc(100dvh - 48px);
+      overflow-y: auto;
+      padding: 22px 16px 22px 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line-bright) transparent;
+    }
+
+    .toc .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      text-decoration: none;
+    }
+
+    .toc .brand svg { flex: 0 0 auto; }
+
+    .toc .brand strong {
+      color: var(--ink);
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .toc .brand span {
+      display: block;
+      color: var(--dim);
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .toc nav { display: grid; gap: 2px; }
+
+    .toc nav a {
+      padding: 6px 10px;
+      color: var(--muted);
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 550;
+      text-decoration: none;
+    }
+
+    .toc nav a:hover {
+      color: var(--ink);
+      background: var(--surface-soft);
+    }
+
+    .toc .toc-note {
+      margin: 18px 0 0;
+      padding: 10px 12px;
+      color: var(--muted);
+      border-left: 2px solid var(--acid);
+      background: rgb(216 255 95 / 4%);
+      border-radius: 0 8px 8px 0;
+      font-size: 11px;
+    }
+
+    main { min-width: 0; }
+
+    header.hero {
+      padding: 44px 0 26px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      color: var(--dim);
+      font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    header.hero h1 {
+      margin: 10px 0 8px;
+      font-size: clamp(26px, 4vw, 38px);
+      font-weight: 720;
+      letter-spacing: -0.025em;
+    }
+
+    header.hero p {
+      max-width: 640px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .hero-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .hero-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 0 13px;
+      color: var(--ink);
+      border: 1px solid var(--line-bright);
+      border-radius: 8px;
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .hero-links a.primary {
+      color: #0b0d0a;
+      border-color: var(--acid);
+      background: var(--acid);
+    }
+
+    section {
+      padding: 34px 0 6px;
+      scroll-margin-top: 16px;
+    }
+
+    section + section { border-top: 1px solid var(--line); }
+
+    section h2 {
+      margin: 0 0 12px;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    section h3 {
+      margin: 22px 0 6px;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    section p, section li {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    section strong { color: #d8dce3; }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .card {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+    }
+
+    .card h3 { margin: 0 0 4px; font-size: 13px; }
+
+    .card p { margin: 0; font-size: 12px; }
+
+    .swatch {
+      display: block;
+      width: 24px;
+      height: 3px;
+      margin-bottom: 10px;
+      border-radius: 3px;
+      background: var(--acid);
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .swatch.frame { color: var(--cyan); background: var(--cyan); }
+    .swatch.text { color: var(--text-signal); background: var(--text-signal); }
+    .swatch.audio { color: var(--audio); background: var(--audio); }
+    .swatch.display { color: var(--coral); background: var(--coral); }
+
+    .callout {
+      margin: 16px 0;
+      padding: 13px 15px;
+      border-left: 2px solid var(--acid);
+      border-radius: 0 9px 9px 0;
+      background: rgb(216 255 95 / 4%);
+    }
+
+    .callout.warning {
+      border-left-color: var(--danger);
+      background: rgb(255 107 115 / 5%);
+    }
+
+    .callout p { margin: 0; }
+
+    ol.steps {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0;
+      padding-left: 20px;
+    }
+
+    ol.steps li { font-size: 13px; }
+
+    table {
+      width: 100%;
+      margin: 14px 0;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+      border: 1px solid var(--line);
+    }
+
+    th {
+      color: var(--ink);
+      background: var(--surface-raised);
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    td { color: var(--muted); }
+
+    td strong { color: #d8dce3; }
+
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .shortcut {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      font-size: 12px;
+    }
+
+    .shortcut span { color: var(--muted); }
+
+    footer.page-footer {
+      margin-top: 40px;
+      padding: 20px 0;
+      border-top: 1px solid var(--line);
+      color: var(--dim);
+      font-size: 12px;
+    }
+
+    footer.page-footer a { color: var(--muted); }
+
+    @media (max-width: 860px) {
+      .page { grid-template-columns: 1fr; padding: 0 14px 60px; }
+      .toc {
+        position: static;
+        max-height: none;
+        padding: 20px 0 0;
+      }
+      .toc nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .toc nav a {
+        padding: 5px 9px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .toc .toc-note { display: none; }
+      header.hero { padding-top: 26px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <aside class="toc">
+      <a class="brand" href="./" aria-label="Back to VideoBrain">
+        <svg width="30" height="30" viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M3 21h5l3-10 5 19 4-25 4 16h9" fill="none" stroke="#d8ff5f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="3" cy="21" r="1.8" fill="#ff795c" />
+          <circle cx="33" cy="21" r="1.8" fill="#65ddff" />
+        </svg>
+        <span><strong>VideoBrain</strong><span>User guide</span></span>
+      </a>
+      <nav aria-label="Guide sections">
+        <a href="#quick-start">Quick start</a>
+        <a href="#signal-types">Signal types</a>
+        <a href="#editing">Editing the graph</a>
+        <a href="#starters">Starter patches</a>
+        <a href="#controls">Controls &amp; modulation</a>
+        <a href="#visuals">Generators &amp; effects</a>
+        <a href="#audio">Audio</a>
+        <a href="#camera">Camera &amp; files</a>
+        <a href="#events">Events &amp; sequencing</a>
+        <a href="#3d">3D scenes</a>
+        <a href="#data">Data &amp; text</a>
+        <a href="#monitoring">Signal monitoring</a>
+        <a href="#outputs">Outputs &amp; projection</a>
+        <a href="#controllers">Controllers</a>
+        <a href="#models">AI &amp; model connectors</a>
+        <a href="#projects">Projects &amp; persistence</a>
+        <a href="#shortcuts">Keyboard shortcuts</a>
+        <a href="#privacy">Privacy &amp; permissions</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+      </nav>
+      <p class="toc-note">
+        VideoBrain runs entirely in your browser. No account, backend, or install
+        is required. This guide matches the in-app <strong>Help &amp; about</strong>
+        dialog.
+      </p>
+    </aside>
+
+    <main>
+      <header class="hero">
+        <span class="eyebrow">User guide</span>
+        <h1>Explore the Signal Graph</h1>
+        <p>
+          VideoBrain is a browser-native visual signal studio. Connect typed
+          control, text, frame, and audio paths with a multipass GPU renderer and
+          browser audio runtime in one static web application — and watch the
+          result update live as you edit.
+        </p>
+        <div class="hero-links">
+          <a class="primary" href="./">Open the studio</a>
+          <a href="https://github.com/blechdom/videobrain" target="_blank" rel="noreferrer">Contribute on GitHub</a>
+          <a href="https://github.com/blechdom/videobrain/blob/main/docs/PLANNED_DEVELOPMENT.md" target="_blank" rel="noreferrer">Roadmap</a>
+        </div>
+      </header>
+
+      <section id="quick-start">
+        <h2>Quick start</h2>
+        <ol class="steps">
+          <li>Open <strong>New patch</strong> to choose a starter, or begin with a blank canvas.</li>
+          <li>Press <kbd>/</kbd> or choose <strong>Add node</strong> to find a node.</li>
+          <li>Drag from an output dot to a matching input dot.</li>
+          <li>Tune every editable value directly inside its node. Select the node when you also want its spacious Inspector.</li>
+          <li>Drag inside <strong>XY Pad</strong> to change its X and Y outputs together.</li>
+          <li>Start protected inputs from the control inside their node. Your browser will then ask for camera or microphone permission.</li>
+          <li>End a visual path at <strong>Display</strong> to see it live.</li>
+        </ol>
+        <div class="callout">
+          <p>
+            <strong>Display is an output root.</strong> The runtime follows its
+            input wires backward, orders only those dependencies, and leaves
+            disconnected branches inactive. Keep every branch you want to run
+            connected to an output path. Ordinary cycles are rejected at compile
+            time.
+          </p>
+        </div>
+      </section>
+
+      <section id="signal-types">
+        <h2>Four signal types, one graph</h2>
+        <div class="card-grid">
+          <article class="card">
+            <i class="swatch" aria-hidden="true"></i>
+            <h3>Control</h3>
+            <p>Lightweight numeric values (<code>control.f32</code>, plus vectors and booleans) animate speed, color, distortion, feedback, and other parameters.</p>
+          </article>
+          <article class="card">
+            <i class="swatch frame" aria-hidden="true"></i>
+            <h3>Frame</h3>
+            <p>GPU-backed images (<code>frame.rgba</code>) flow through generators and effects. Frame and control ports intentionally cannot be mixed.</p>
+          </article>
+          <article class="card">
+            <i class="swatch text" aria-hidden="true"></i>
+            <h3>Text</h3>
+            <p>Bounded UTF-8 text (<code>text.utf8</code>) carries prompts today and can grow into formatting, labels, and structured text workflows later.</p>
+          </article>
+          <article class="card">
+            <i class="swatch audio" aria-hidden="true"></i>
+            <h3>Audio</h3>
+            <p>Session-owned audio blocks (<code>audio.block</code>) flow from File through Audio Mixer to an explicitly enabled Audio Output.</p>
+          </article>
+        </div>
+        <p>
+          A parameter is a saved literal value. A compatible wire can drive that
+          parameter at runtime; while connected, the incoming signal replaces the
+          inline value without erasing it. Disconnect the wire to return to the
+          saved setting.
+        </p>
+        <p>
+          Typed data paths (<code>data.json</code>, <code>data.table</code>),
+          explicit vectors (<code>control.vec2/3/4</code>), and 3D scene signals
+          (<code>geometry.mesh</code>, <code>material.pbr</code>,
+          <code>scene.camera</code>, <code>scene.light</code>) follow the same
+          rules: a wire only connects to a compatible port.
+        </p>
+      </section>
+
+      <section id="editing">
+        <h2>Editing the graph</h2>
+        <ul>
+          <li><strong>Add nodes</strong> with <kbd>/</kbd>, the <strong>Add node</strong> button, or the searchable operator library on the left.</li>
+          <li><strong>Connect</strong> by dragging from an output dot to a matching input dot. Each input accepts one wire.</li>
+          <li><strong>Delete</strong> selected nodes or links with <kbd>Delete</kbd> / <kbd>Backspace</kbd>.</li>
+          <li><strong>Undo and redo</strong> project edits with <kbd>Ctrl/Cmd Z</kbd> and <kbd>Ctrl/Cmd Shift Z</kbd>.</li>
+          <li><strong>Inline controls</strong> — sliders, selects, and XY pads — stay visible on every node and stay synchronized with the Inspector.</li>
+          <li><strong>Play or pause</strong> with <kbd>Space</kbd> while focus is outside a form control. <strong>Return to frame zero</strong> resets the visual transport and clears retained state.</li>
+          <li><strong>Escape</strong> dismisses panels and dialogs.</li>
+        </ul>
+      </section>
+
+      <section id="starters">
+        <h2>Starter patches</h2>
+        <p>
+          The <strong>New patch</strong> menu replaces the current graph with a
+          complete example. The replacement is undoable. Blank Canvas contains no
+          nodes; every other starter has a complete path to Display, and across
+          the collection every current node appears on a reachable branch.
+        </p>
+        <p>
+          Starting any new patch stops active camera and microphone sessions,
+          closes model connections, and clears session-only model keys.
+          Device-based starters still use their safe fallback until you select
+          the input node and explicitly enable access.
+        </p>
+        <h3>Teaching examples</h3>
+        <table>
+          <thead>
+            <tr><th>Starter</th><th>Nodes it teaches</th><th>Visible result</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Control Math</strong></td><td>Constant, Math, Map Range</td><td>A scaled oscillator is remapped to crossfade two visual sources.</td></tr>
+            <tr><td><strong>Smooth Pointer</strong></td><td>Map Range, Smooth, Transform 2D</td><td>Pointer X becomes centered translation with separate rise and fall response.</td></tr>
+            <tr><td><strong>Transform Playground</strong></td><td>Constant, Map Range, Transform 2D</td><td>XY position, automatic rotation, scale, pivot, and edge behavior remain immediately editable.</td></tr>
+            <tr><td><strong>Mask &amp; Composite Lab</strong></td><td>Solid, Threshold, Mask, Composite</td><td>An animated matte cuts out a frame before it is layered over a flat background.</td></tr>
+            <tr><td><strong>Beat Switcher</strong></td><td>Frame Switch</td><td>Bar phase selects four visibly different frame sources in tempo.</td></tr>
+            <tr><td><strong>Live Cut Lab</strong></td><td>Auto Selector, Strobe</td><td>A seeded shuffle bag cuts among four sources while shared phase drives a softened invert pulse.</td></tr>
+            <tr><td><strong>Audio Soft Focus</strong></td><td>Blur</td><td>Demo or microphone energy is mapped to a 0–18 pixel blur radius.</td></tr>
+            <tr><td><strong>Spiral Feedback Lab</strong></td><td>Spiral Feedback</td><td>The retained prior output rotates and zooms around an XY-controlled center before the live frame is blended in.</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Other starters include Full Studio, Beat-Synced Color, Two-World Mixer,
+          Shape Studio, Gradient Lab, Noise Lab, Shader Lab, Poster Maker,
+          Keyed Camera, Color &amp; Channel Lab, Displacement Map Lab,
+          Pattern &amp; Mix Lab, Signal Test Lab, Cue Logic Basics, Timed
+          Transition, Step Sequence Lab, 3D Primitive Lab, Vector &amp; Grid Lab,
+          Prism &amp; Glow Lab, Liquid Surface Lab, Particle Transition Lab,
+          Infinity Mirror Lab, Mic Pulse Trails, Camera Dream, Prompted Visual
+          Preview, Local File Preview, and Single Projector.
+        </p>
+      </section>
+
+      <section id="controls">
+        <h2>Controls &amp; modulation</h2>
+        <p>
+          Control sources include <strong>Transport Time</strong>,
+          <strong>Beat Clock</strong>, <strong>Oscillator</strong>,
+          <strong>Pointer</strong> (position, held, press, release), the editable
+          <strong>XY Pad</strong>, <strong>Auto Selector</strong>, and
+          <strong>Constant</strong>. Reusable building blocks —
+          <strong>Math</strong>, <strong>Map Range</strong>, and
+          <strong>Smooth</strong> — reshape any scalar before it reaches a
+          target.
+        </p>
+        <ul>
+          <li><strong>Map Range</strong> remaps an input span to an output span; it is the usual bridge between a raw source and a parameter's natural range.</li>
+          <li><strong>Smooth</strong> adds separate rise and fall response times for gentler motion.</li>
+          <li><strong>Math</strong> combines two values with arithmetic operations.</li>
+          <li>While a wire is connected, it replaces the target's inline slider value; disconnecting restores the saved setting.</li>
+        </ul>
+      </section>
+
+      <section id="visuals">
+        <h2>Generators &amp; effects</h2>
+        <h3>Generators</h3>
+        <p>
+          <strong>Solid Color</strong>, multi-stop <strong>Gradient</strong>
+          (linear, radial, conic with 2–8 stops), <strong>Shape</strong>,
+          <strong>Vector Shape</strong> with a drawing editor and SVG
+          import/export, <strong>Text</strong> with local font import, seeded
+          <strong>Noise</strong> (value, simplex, cellular, curl, fractal),
+          <strong>Flow Field</strong>, <strong>Cells</strong>, and a constrained
+          <strong>Shader Source</strong> for custom GLSL ES 3.00 fragment bodies
+          with four patchable float uniforms and compile diagnostics.
+        </p>
+        <h3>Frame effects</h3>
+        <p>
+          Transform 2D, Warp, Blur, Threshold, Color Grade, Levels, HSV/HSL,
+          Luma/Chroma Key, Displace, Edge, Pixelate, Tile/Kaleidoscope, Channel
+          Shuffle, Chromatic Aberration, Bloom / Glow, Scanlines, and Liquid
+          Morph. Compositing covers Blend, Mask, Composite (Porter-Duff), Frame
+          Switch, Source Selector, Crossfade, Liquid Metaballs with bounded
+          collision physics, and instanced Particle Transition.
+        </p>
+        <h3>Temporal effects</h3>
+        <p>
+          <strong>Trails</strong> and <strong>Spiral Feedback</strong> retain
+          prior output with their own state contracts; <strong>Strobe</strong>
+          is internally rate-capped. Pause leaves retained history unchanged;
+          <strong>Return to frame zero</strong> discards it and deterministically
+          re-seeds from the frame-zero source.
+        </p>
+        <div class="callout warning">
+          <p>
+            <strong>Photosensitivity warning:</strong> Strobe creates flashing or
+            rapidly changing imagery. Its internal Rate is hard-capped at 3 Hz,
+            but a connected Phase input overrides Rate and can change faster;
+            keep external phase at or below 3 cycles per second. This does not
+            make flashing source footage safe. Set Amount to 0 for an immediate
+            visual bypass, or delete Strobe and reconnect its source directly to
+            the next processor.
+          </p>
+        </div>
+      </section>
+
+      <section id="audio">
+        <h2>Audio</h2>
+        <h3>Audio Level owns the microphone</h3>
+        <p>
+          Press <strong>Start mic</strong> inside the node (or Enable microphone
+          in its Inspector), approve the browser prompt, then speak or play sound
+          near that input. Its meter and <strong>Level</strong> output show
+          normalized loudness from 0 to 1, and its <strong>Audio</strong> output
+          carries the block itself so analyzers can read it. Audio Level applies
+          <code>clamp((input − Floor) × Gain, 0, 1)</code>: Floor rejects quiet
+          background noise and Gain controls analysis sensitivity. Neither
+          setting is speaker volume. With no microphone running, Audio Level
+          reads silence — there is no synthetic fallback.
+        </p>
+        <p>
+          Analysis never reaches the speakers on its own; routing that block into
+          <strong>Audio Output</strong> monitors the microphone aloud and can
+          cause howlround, so use headphones.
+        </p>
+        <h3>File audio and the mixer</h3>
+        <p>
+          <strong>File</strong> exposes Frame and Audio outputs. Connect
+          <strong>Audio</strong> to <strong>Audio Output</strong>, then press
+          <strong>Enable audio</strong> in that node. Browser audio remains muted
+          until explicit activation. Use <strong>Audio Mixer</strong> between
+          File and Audio Output when combining sources: set Sources to 2, 4, or
+          8, connect the corresponding Audio ports, adjust each source gain, and
+          use Low, Mid, and High EQ for shared three-band tone shaping. Meters
+          show relative dBFS and are not calibrated physical SPL measurements.
+        </p>
+        <h3>Spectrum, triggers, and an implied beat clock</h3>
+        <p>
+          <strong>Audio Spectrum</strong> has no device controls of its own.
+          Patch any <code>audio.block</code> into its Audio input — Audio Level,
+          File, or Audio Mixer — and it publishes Level, Bass, Mid, and Treble
+          controls. Each band is a resonant filter: drag the three coloured
+          handles on the response curve to set center frequency (left/right,
+          logarithmic) and Q (up/down, how tightly the band rejects everything
+          either side of that center). A low Q listens broadly; a high Q isolates
+          one narrow region, so Bass can lock onto a kick while Treble follows
+          only the hats.
+        </p>
+        <p>
+          <strong>Audio Trigger</strong> turns a band's rise above its own rolling
+          average into a Trigger gate and a decaying Envelope, so it stays
+          responsive at any volume without re-tuning the threshold.
+          <strong>Audio Beat Clock</strong> infers tempo from the spacing between
+          those triggers and reports Phase, Beat, Bar, BPM, and Confidence,
+          free-running at its Resting BPM until triggers arrive. Open the
+          <strong>Audio Beat Pulse</strong> starter for the complete path.
+        </p>
+      </section>
+
+      <section id="camera">
+        <h2>Camera &amp; files</h2>
+        <p>
+          Camera and microphone input are optional and begin only after pressing
+          the explicit start control inside the corresponding node (the same
+          controls also appear in the Inspector). Merely adding, selecting, or
+          wiring a device node does not start it. For a direct camera check,
+          connect <strong>Video Input · Frame</strong> to
+          <strong>Display · Source</strong>, press <strong>Start camera</strong>,
+          and approve the browser prompt. Video Input offers facing, fit, and
+          mirror controls.
+        </p>
+        <p>
+          <strong>Local File Preview</strong> uses an explicit file picker and
+          keeps the selected image, video, or audio in this browser session.
+          Image files provide no audio; audio-only files use the same File player
+          controls without a Frame signal.
+        </p>
+        <p>
+          <strong>Network Video</strong> receives HLS, DASH, and WHEP streams.
+          Publishing and generic peer/data channels are separate work.
+        </p>
+      </section>
+
+      <section id="events">
+        <h2>Events &amp; sequencing</h2>
+        <p>
+          Boolean wires (<code>control.bool</code>) carry sustained state; event
+          wires (<code>event.trigger</code>) carry ordered occurrences. Neither
+          implicitly connects to scalar controls.
+        </p>
+        <ul>
+          <li><strong>Control to Bool</strong> and <strong>Trigger</strong> create scalar edges; <strong>Event to Control</strong> converts a batch into a legacy scalar pulse.</li>
+          <li><strong>Compare</strong>, <strong>Logic</strong>, <strong>Gate</strong>, <strong>Hold / Latch</strong>, <strong>Sample &amp; Hold</strong>, <strong>Counter</strong>, and <strong>Random</strong> shape state.</li>
+          <li><strong>Timer</strong>, <strong>Envelope</strong>, <strong>Timed Transition</strong>, <strong>Step Sequencer</strong>, and <strong>Cue Scheduler</strong> run on the visual transport clock — pause freezes progression and Return to frame zero clears state.</li>
+          <li>Trigger seeds without firing on first evaluation. Timed Transition drives existing Crossfade Mix, starts from its current value, and supports reverse/cancel.</li>
+          <li>Cue Scheduler accepts bounded JSON value cues with integer millisecond timestamps; it does not load patches or record shows.</li>
+        </ul>
+        <p>
+          See the repository's <a href="https://github.com/blechdom/videobrain/blob/main/docs/EVENTS.md" target="_blank" rel="noreferrer">Events documentation</a>
+          for ordering, retrigger, override, and limitations.
+        </p>
+      </section>
+
+      <section id="3d">
+        <h2>3D scenes</h2>
+        <p>
+          Typed vector, geometry, material, camera, and light nodes feed a
+          Three.js <strong>Render 3D</strong> node: Primitive 3D (box, sphere,
+          plane, cylinder), Grid / Line 3D, Transform 3D, Camera 3D
+          (perspective or orthographic), Light 3D (up to three lights), PBR
+          Material, Asset 3D, and Instance 3D. World coordinates are right-handed
+          with Y up; rotations use degrees in XYZ order.
+        </p>
+        <ul>
+          <li>Missing geometry is transparent; missing camera, material, or light use documented defaults.</li>
+          <li>One mesh and one point/line stream are supported per renderer, with bounded detail and 16 transform levels.</li>
+          <li>Pause freezes control-driven motion; Return to frame zero reproduces it.</li>
+          <li>Open <strong>3D Primitive Lab</strong> or <strong>Vector &amp; Grid Lab</strong> for connected examples. No permissions or assets are required.</li>
+        </ul>
+      </section>
+
+      <section id="data">
+        <h2>Data &amp; text</h2>
+        <p>
+          <strong>Text Source</strong>, <strong>Text Format</strong>,
+          <strong>Number to Text</strong>, <strong>Text to Number</strong>,
+          <strong>JSON Parse</strong>, <strong>JSON Select</strong>,
+          <strong>JSON to Text</strong>, <strong>CSV Parse</strong>,
+          <strong>Table to CSV</strong>, <strong>Table Transform</strong>,
+          <strong>Table Cell</strong>, and <strong>Table Join</strong> move
+          structured data through the graph.
+        </p>
+        <p>
+          Browser data I/O is explicit: <strong>Fetch</strong>,
+          <strong>WebSocket</strong>, <strong>Server Events</strong>,
+          namespaced <strong>Storage</strong>, and <strong>Inspect</strong> as a
+          data demand root. Data-node I/O requires explicit actions; remote
+          services and storage contents are not bundled assets. Reusable JSON,
+          CSV, and stream-message samples ship under the app's
+          <code>test-data/</code> URL.
+        </p>
+      </section>
+
+      <section id="monitoring">
+        <h2>Signal monitoring</h2>
+        <p>
+          <strong>Signal Number</strong>, <strong>Signal Text</strong>,
+          <strong>Signal Edge</strong>, and <strong>Signal Bang</strong> are
+          monitoring demand roots in the Output category. They evaluate upstream
+          controls without a Display and add zero GPU passes, with typed
+          pass-through outputs for chaining and branching.
+        </p>
+        <ul>
+          <li><strong>Signal Number</strong> shows the actual scalar plus a configurable-range meter.</li>
+          <li><strong>Signal Text</strong> shows literal text, including newlines.</li>
+          <li><strong>Signal Edge</strong> shows HIGH/LOW and rising/falling counts, seeding the initial state without counting it.</li>
+          <li><strong>Signal Bang</strong> flashes and forwards incoming events; click its circle or press Enter/Space to fire manually, including while paused.</li>
+        </ul>
+        <p>
+          Label probes to identify MIDI or external data paths. The monitors do
+          not open device sessions or implement an OSC gateway.
+        </p>
+      </section>
+
+      <section id="outputs">
+        <h2>Outputs &amp; projection</h2>
+        <h3>Monitor pacing</h3>
+        <p>
+          The monitor's frame-pacing menu defaults to <strong>Display sync</strong>,
+          which renders once per browser display callback. Choose
+          <strong>60 fps</strong> or <strong>30 fps</strong> to cap GPU work while
+          keeping playback time synchronized. The FPS readout is a rolling
+          measurement of monitor renders. Fullscreen is available from the
+          preview panel.
+        </p>
+        <h3>Output Layouts</h3>
+        <p>
+          The <strong>Output Layouts</strong> panel (toolbar layout-dashboard
+          button) creates and configures multiple named outputs. Each output
+          defines a resolution, layout position, and a list of surfaces that map
+          graph frame sources to regions of the output. Surfaces support mesh
+          warp (up to 32×32), Bezier mask paths, blend modes (normal, add,
+          multiply, screen), opacity, layer ordering, and UV region cropping.
+        </p>
+        <p>
+          The <strong>Single Projector</strong> starter in New Patch creates a
+          ready-to-run visual, a full-frame output, and a routed Display source;
+          it adopts the detected secondary screen's resolution.
+        </p>
+        <h3>Presentation windows</h3>
+        <p>
+          Press the monitor icon on an output to open a <strong>presentation
+          window</strong> — a clean, chrome-free browser window that mirrors the
+          compositor output. When the browser supports the Window Management API
+          and the user grants permission, the window is placed on a non-primary
+          screen when available; otherwise it remains manually placeable.
+        </p>
+        <h3>Projector Mapping</h3>
+        <p>
+          Projector Mapping is four-corner planar warp with movement, scale,
+          rotation, and edge modes — corner pinning, not named multi-display
+          layouts, venue edge blending, or lighting output mapping.
+        </p>
+      </section>
+
+      <section id="controllers">
+        <h2>Controllers</h2>
+        <p>
+          The <strong>Controllers</strong> toolbar dialog maps MIDI notes/CC or
+          Stream Deck through Bitfocus Companion to parameters, frame-source
+          select/advance, and visual transport. MIDI access and remote control
+          are opt-in and start disarmed.
+        </p>
+        <ul>
+          <li>Save a mapping ID and choose <strong>Parameter</strong>, <strong>Frame source</strong>, or <strong>Transport</strong>.</li>
+          <li>Enable MIDI, use <strong>Learn</strong>, then <strong>Arm</strong>. Absolute numeric mappings use CC; notes or button CC support set, toggle, and momentary behavior.</li>
+          <li>Disconnect graph inputs that already drive the target.</li>
+          <li>Stream Deck works through a MIDI plugin/virtual port or Bitfocus Companion HTTP commands through the authenticated control bridge.</li>
+          <li>Mappings stay in this browser, keys remain in memory, and reload starts disarmed. Leaving the studio window disarms and releases held parameters. Holds time out after ten seconds.</li>
+          <li>Web MIDI requires HTTPS, permission, and a supported browser; no SysEx is requested.</li>
+        </ul>
+        <p>
+          A <strong>Polling API</strong> (port 8934) provides a WebSocket-free
+          alternative for external control and graph synchronization, with an
+          <code>X-Api-Key</code> header on every endpoint.
+        </p>
+      </section>
+
+      <section id="models">
+        <h2>AI &amp; model connectors</h2>
+        <h3>AI Chat and Video Model</h3>
+        <p>
+          AI Chat emits a typed prompt. A Local/API Video Model adapter consumes
+          that prompt and produces a frame. The default <strong>Preview</strong>
+          runtime is a built-in procedural GPU effect: it can transform an
+          optional visual source, but it does not interpret prompt text, perform
+          model inference, or leave this tab.
+        </p>
+        <p>
+          Local and API runtimes connect only to a trusted, user-run endpoint
+          implementing <code>videobrain.frames.v1</code>. Most existing model
+          services need a small adapter or gateway; entering an arbitrary vendor
+          URL does not make it compatible. Endpoint URLs and prompts are saved
+          with the graph. API keys stay only in memory for this tab. Camera
+          pixels are sent only when Video Input is live, connected directly to
+          Video Model, and its compatible WebSocket is open. API mode and session
+          keys require HTTPS/WSS; the hosted HTTPS app rejects plaintext
+          WebSocket and HTTP model endpoints.
+        </p>
+        <h3>ComfyUI Generate</h3>
+        <p>
+          <strong>ComfyUI Generate</strong> works differently: instead of
+          streaming frames, it queues one job on a ComfyUI server you run and
+          keeps the finished image or clip as a stored asset. Enter the server
+          address, press <strong>Connect server</strong> to read its installed
+          nodes and models, choose a model for each slot, then press
+          <strong>Generate</strong>.
+        </p>
+        <p>
+          Only reviewed built-in workflows are submitted; an imported or pasted
+          ComfyUI workflow is never executed. The node checks that the server
+          actually has the required nodes and model files first, so a missing
+          checkpoint reports a plain message instead of a server error. Cancel
+          removes your own queued job, and a shared server is never interrupted
+          unless the running job is yours. Jobs stop at a twenty-minute budget
+          and outputs are capped at 20 MB.
+        </p>
+        <p>
+          A Comfy Cloud key stays in memory for this tab, requires HTTPS, and is
+          sent only to workflows whose nodes call Comfy's hosted API. The bundled
+          workflows run on your own hardware and bill nothing.
+        </p>
+      </section>
+
+      <section id="projects">
+        <h2>Projects &amp; persistence</h2>
+        <ul>
+          <li><strong>Autosave</strong> — versioned local autosave keeps your work across reloads.</li>
+          <li><strong>Import / export</strong> — projects serialize to JSON (including output layouts) and import with transactional validation and bounded graph and GPU resource budgets.</li>
+          <li><strong>Session-only state</strong> — camera/microphone sessions, model connections, API keys, and file selections are never saved or exported.</li>
+          <li><strong>Undo history</strong> covers project edits; runtime state such as monitoring counts is not part of the project.</li>
+        </ul>
+      </section>
+
+      <section id="shortcuts">
+        <h2>Keyboard shortcuts</h2>
+        <div class="shortcut-grid">
+          <div class="shortcut"><span>Add / search nodes</span><kbd>/</kbd></div>
+          <div class="shortcut"><span>Play or pause</span><kbd>Space</kbd></div>
+          <div class="shortcut"><span>Undo</span><kbd>Ctrl/Cmd Z</kbd></div>
+          <div class="shortcut"><span>Redo</span><kbd>Ctrl/Cmd Shift Z</kbd></div>
+          <div class="shortcut"><span>Delete selection</span><kbd>Delete</kbd></div>
+          <div class="shortcut"><span>Close a panel</span><kbd>Esc</kbd></div>
+        </div>
+      </section>
+
+      <section id="privacy">
+        <h2>Privacy &amp; permissions</h2>
+        <ul>
+          <li>VideoBrain is a static web application: no account, backend, or install is required, and the default project requests neither device permission nor a server connection.</li>
+          <li>Camera and microphone access always require a secure page, an explicit action, and browser permission.</li>
+          <li>Camera media stays local unless it is directly routed into an explicitly connected networked Video Model.</li>
+          <li>API keys and Comfy Cloud keys stay in memory for the current tab and are never saved or exported.</li>
+          <li>Local files stay in this browser session; they are not uploaded.</li>
+        </ul>
+      </section>
+
+      <section id="troubleshooting">
+        <h2>Troubleshooting</h2>
+        <h3>Nothing is visible</h3>
+        <p>
+          Check that a path ends at <strong>Display</strong> and that the branch
+          is connected — disconnected branches stay inactive. Press play, and
+          confirm the graph has no compile error in the status bar (cycles are
+          rejected).
+        </p>
+        <h3>A parameter will not move</h3>
+        <p>
+          A connected wire replaces the inline value while it is connected.
+          Disconnect the wire to return to the saved setting, or check that the
+          incoming signal's range actually covers the parameter's bounds.
+        </p>
+        <h3>Camera or microphone will not start</h3>
+        <p>
+          Device access requires a secure page (HTTPS or localhost), an explicit
+          start control inside the node, and browser permission. Adding or wiring
+          the node alone never starts it.
+        </p>
+        <h3>Audio is silent</h3>
+        <p>
+          Browser audio remains muted until you press <strong>Enable audio</strong>
+          on Audio Output after connecting the route. Audio Level reads silence
+          with no microphone running — there is no synthetic fallback.
+        </p>
+        <h3>Controllers do nothing</h3>
+        <p>
+          Mappings start disarmed after every reload. Enable MIDI, learn the
+          control, and press <strong>Arm</strong>. Keep the studio window focused:
+          leaving its window disarms and releases held parameters.
+        </p>
+      </section>
+
+      <footer class="page-footer">
+        <p>
+          <strong>VideoBrain</strong> — browser-native visual signal studio ·
+          proof of concept. This guide is served with the app at
+          <code>/videobrain/help.html</code> and mirrors the in-app Help &amp;
+          about dialog. Deeper contracts live in the repository:
+          <a href="https://github.com/blechdom/videobrain/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noreferrer">Architecture</a>,
+          <a href="https://github.com/blechdom/videobrain/blob/main/docs/EVENTS.md" target="_blank" rel="noreferrer">Events</a>,
+          <a href="https://github.com/blechdom/videobrain/blob/main/docs/SCENE_3D.md" target="_blank" rel="noreferrer">3D Scene</a>,
+          <a href="https://github.com/blechdom/videobrain/blob/main/docs/CONTROLLERS.md" target="_blank" rel="noreferrer">Controllers</a>,
+          <a href="https://github.com/blechdom/videobrain/blob/main/docs/MODEL_CONNECTORS.md" target="_blank" rel="noreferrer">Model Connectors</a>,
+          and
+          <a href="https://github.com/blechdom/videobrain/blob/main/docs/PLANNED_DEVELOPMENT.md" target="_blank" rel="noreferrer">Planned Development</a>.
+        </p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

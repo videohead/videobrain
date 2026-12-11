@@ -120,8 +120,11 @@
 .gradient-stop-color input[type='color'] { width: 32px; height: 26px; padding: 1px; cursor: pointer; }
 .gradient-stop-values { display: grid; gap: 4px; min-width: 0; }
 .gradient-stop-value { display: grid; grid-template-columns: 42px minmax(0, 1fr) 30px; align-items: center; gap: 4px; font-size: 10px; }
-.gradient-stop-value input { min-width: 0; width: 100%; accent-color: var(--node-accent); }
+.gradient-stop-value input[type='range'] { min-width: 0; width: 100%; accent-color: var(--node-accent); }
 .gradient-stop-value output { text-align: right; font-variant-numeric: tabular-nums; }
+.gradient-stop-value .gradient-stop-value-output { width: 100%; min-width: 0; padding: 0; border: 1px solid transparent; border-radius: 3px; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.gradient-stop-value .gradient-stop-value-output:hover { border-color: var(--border, #383c42); }
+.gradient-stop-value .gradient-stop-value-output:focus { border-color: var(--node-accent, var(--acid, #7df9ff)); outline: none; }
 .vector-artwork-control { width: 100%; min-width: 0; }
 .vector-artwork-preview { display: block; width: 100%; height: 120px; object-fit: contain; border: 1px solid var(--border, #383c42); border-radius: 4px; }
 .vector-artwork-preview, .vector-editor-stage { background-color: #25282c; background-image: conic-gradient(#34383d 25%, transparent 0 50%, #34383d 0 75%, transparent 0); background-size: 20px 20px; }
@@ -154,6 +157,10 @@
 .surface-mapping-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .surface-mapping-field input[type="number"] { width: 52px; height: 26px; padding: 4px; }
 .surface-mapping-field input[type="range"] { width: 86px; }
+.surface-mapping-feather-value { width: 44px; height: 22px; padding: 2px 4px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.surface-mapping-feather-value:hover:not(:disabled) { border-color: var(--border, #383c42); }
+.surface-mapping-feather-value:focus { border-color: var(--node-accent, var(--acid, #7df9ff)); outline: none; }
+.surface-mapping-feather-value:disabled { opacity: 0.5; }
 .surface-mapping-stage { position: relative; max-width: 100%; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background-color: #25282c; background-image: conic-gradient(#34383d 25%, transparent 0 50%, #34383d 0 75%, transparent 0); background-size: 20px 20px; }
 .surface-mapping-frame, .surface-mapping-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
 .surface-mapping-overlay { touch-action: none; outline-offset: -2px; }
@@ -1364,6 +1371,31 @@ textarea:focus-visible,
   text-align: right;
 }
 
+.node-parameter-value {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 3px;
+  color: var(--node-accent, var(--acid));
+  border: 1px solid transparent;
+  border-radius: 4px;
+  outline: none;
+  background: transparent;
+  font: 7px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0;
+  text-align: right;
+  text-transform: none;
+}
+
+.node-parameter-value:hover {
+  border-color: var(--line);
+}
+
+.node-parameter-value:focus {
+  color: var(--ink);
+  border-color: var(--node-accent, var(--acid));
+  background: #0b0e13;
+}
+
 .node-parameter input[type="range"] {
   width: 100%;
   height: 16px;
@@ -1952,6 +1984,12 @@ textarea:focus-visible,
   font: 8px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+.parameter-value:focus {
+  color: var(--ink);
+  border-color: var(--node-accent, var(--acid));
+  outline: none;
+}
+
 .parameter-row input[type="range"] {
   width: 100%;
   height: 3px;
@@ -2068,6 +2106,19 @@ textarea:focus-visible,
 
 .output-layouts-panel .panel-header .primary-button {
   flex: 0 0 auto;
+  min-height: 29px;
+  padding: 0 9px;
+  font-size: 10px;
+}
+
+.output-layout-header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.output-layout-header-actions .secondary-button {
   min-height: 29px;
   padding: 0 9px;
   font-size: 10px;
@@ -3059,6 +3110,26 @@ textarea:focus-visible,
   color: #0b0d0a;
   border-color: var(--acid);
   background: var(--acid);
+}
+
+.help-guide-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 7px 11px;
+  color: var(--ink);
+  border: 1px solid var(--line-bright);
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 10px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.help-guide-link:hover {
+  border-color: var(--acid);
+  background: var(--surface-soft);
 }
 
 @keyframes toast-in {

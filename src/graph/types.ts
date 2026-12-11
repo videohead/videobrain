@@ -1,4 +1,5 @@
 import type { ParamDefinition, ParamValue, ParamValues } from '@brain/control/graph/params';
+import type { OutputLayout } from '../store/contracts';
 export const GRAPH_SCHEMA_VERSION = 1 as const;
 
 export const NODE_KINDS = [
@@ -124,7 +125,7 @@ export interface GraphDocument {
   schemaVersion: typeof GRAPH_SCHEMA_VERSION;
   nodes: GraphNode[];
   edges: GraphEdge[];
-  outputLayouts?: import('../store/contracts').OutputLayout[];
+  outputLayouts?: OutputLayout[];
 }
 
 export interface PortDefinition {

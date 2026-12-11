@@ -24,7 +24,6 @@ videobrain is part of the larger AI Agent Stack. All services coordinate through
 │ • Chatbot (port 3000)                       │
 │ • LiteLLM Proxy (port 4200)                 │
 │ • Agent Framework Service                   │
-│ • Switchyard                                │
 │ • Ubuntu MCP Server (port 8001)             │
 │ • ComfyUI (port 8188)                       │
 │ • VideoBrain (port 8936)                    │
@@ -46,7 +45,7 @@ HOST OS (Ubuntu)
 
 **Always use the main stack startup script (recommended):**
 ```bash
-bash /opt/chatbot/scripts/stack start
+bash /opt/core-services/scripts/stack start
 ```
 
 This ensures proper dependency ordering and health checks.
@@ -62,7 +61,7 @@ docker-compose logs -f
 
 **Use the main stack shutdown script:**
 ```bash
-bash /opt/chatbot/scripts/stack stop
+bash /opt/core-services/scripts/stack stop
 ```
 
 **Or stop just this service:**
@@ -175,8 +174,8 @@ docker system prune
 ## References
 
 For detailed deployment guidance for the entire stack, see:
-- [`/opt/litellm/AGENTS.md`](../../litellm/AGENTS.md) - Quick reference guide
-- [`/opt/litellm/.github/instructions/instructions.md`](../../litellm/.github/instructions/instructions.md) - Comprehensive deployment guide
+- [`/opt/core-services/litellm/AGENTS.md`](../../litellm/AGENTS.md) - Quick reference guide
+- [`/opt/core-services/litellm/.github/instructions/instructions.md`](../../litellm/.github/instructions/instructions.md) - Comprehensive deployment guide
 - [`/opt/README.md`](../../README.md) - Main project documentation
 
 ## Support
