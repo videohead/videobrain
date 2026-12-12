@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
+  Bot,
   CircleHelp,
   Download,
   FilePlus2,
@@ -35,6 +36,7 @@ interface MobileMenuProps {
   onAdd: () => void;
   onControllers: () => void;
   onOutputLayouts: () => void;
+  onToggleAgent: () => void;
   onHelp: () => void;
   onNodeSelect: (nodeId: string) => void;
 }
@@ -53,6 +55,7 @@ export function MobileMenu({
   onAdd,
   onControllers,
   onOutputLayouts,
+  onToggleAgent,
   onHelp,
   onNodeSelect,
 }: MobileMenuProps) {
@@ -239,6 +242,13 @@ export function MobileMenu({
                   onClick={() => run(onControllers)}
                 >
                   <SlidersHorizontal size={14} /> Controllers
+                </button>
+                <button
+                  type="button"
+                  className="mobile-menu-action"
+                  onClick={() => run(onToggleAgent)}
+                >
+                  <Bot size={14} /> Agent
                 </button>
                 <button
                   type="button"

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
+  Bot,
   CircleHelp,
   CircleCheck,
   Download,
@@ -27,6 +28,8 @@ import {
 } from './graph';
 import type { AudioAnalysisFrame, AudioAnalysisSnapshot, RenderResult } from './engine';
 import { CommandPalette } from './components/CommandPalette';
+import { AgentPanel } from './components/AgentPanel';
+import type { AgentContext } from './agent/types';
 import { GraphEditor } from './components/GraphEditor';
 import { HelpDialog } from './components/HelpDialog';
 import { ControllerDialog } from './components/ControllerDialog';
@@ -235,6 +238,7 @@ function Studio() {
   const [resetToken, setResetToken] = useState(0);
   const [commandOpen, setCommandOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [outputLayoutsOpen, setOutputLayoutsOpen] = useState(false);
   const [availableScreens, setAvailableScreens] = useState<ScreenBinding[]>([]);
@@ -496,7 +500,9 @@ function Studio() {
 
   const focusNode = useCallback(
     (nodeId: string) => {
-      const target = graphDocument.nodes.find((node) => node.id === nodeId);
+      // Read the live store, not the render-time document, so callers holding
+      // an older closure (the agent, mid-turn) still see just-added nodes.
+      const target = projectStore.getState().document.nodes.find((node) => node.id === nodeId);
       if (!target) {
         return;
       }
@@ -511,8 +517,20 @@ function Studio() {
         });
       });
     },
-    [fitView, graphDocument.nodes, selectNode],
+    [fitView, selectNode],
   );
+
+  // The agent tools drive the same store the editor uses; focusNode lets a
+  // tool reveal what it touched.
+  const agentContext = useMemo<AgentContext>(() => ({ store: projectStore, focusNode }), [focusNode]);
+
+  // A whole-graph replacement needs the same reset a preset load does.
+  const handleAgentGraphReplaced = useCallback(() => {
+    setResetToken((token) => token + 1);
+    window.requestAnimationFrame(() => {
+      void fitView({ padding: 0.12, minZoom: 0.45, maxZoom: 1.05 });
+    });
+  }, [fitView]);
 
   const resetRuntime = useCallback(() => {
     setResetToken((token) => token + 1);
@@ -626,6 +644,10 @@ function Studio() {
         } else {
           undo();
         }
+      } else if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        setCommandOpen(false);
+        setAgentOpen((open) => !open);
       } else if (!inForm && event.key === ' ') {
         event.preventDefault();
         togglePlaying();
@@ -667,6 +689,7 @@ function Studio() {
             onAdd={() => setCommandOpen(true)}
             onControllers={() => setControllersOpen(true)}
             onOutputLayouts={() => { setCommandOpen(false); setHelpOpen(false); setOutputLayoutsOpen(true); }}
+            onToggleAgent={() => setAgentOpen((open) => !open)}
             onHelp={() => setHelpOpen(true)}
             onNodeSelect={focusNode}
           />
@@ -675,6 +698,7 @@ function Studio() {
         canUndo={canUndo}
         canRedo={canRedo}
         persistenceState={persistenceState}
+        agentOpen={agentOpen}
         onTogglePlaying={togglePlaying}
         onResetRuntime={resetRuntime}
         onUndo={undo}
@@ -685,6 +709,7 @@ function Studio() {
         onExport={downloadProject}
         onControllers={() => { setCommandOpen(false); setHelpOpen(false); setControllersOpen(true); }}
         onOutputLayouts={() => { setCommandOpen(false); setHelpOpen(false); setOutputLayoutsOpen(true); }}
+        onToggleAgent={() => setAgentOpen((open) => !open)}
         onHelp={() => {
           setCommandOpen(false);
           setHelpOpen(true);
@@ -709,7 +734,7 @@ function Studio() {
         aria-hidden="true"
       />
 
-      <main className="workspace">
+      <main className={agentOpen ? 'workspace workspace-agent' : 'workspace'}>
         <OperatorLibrary onAdd={(kind) => placeNode(kind)} />
         <GraphEditor
           document={graphDocument}
@@ -779,6 +804,12 @@ function Studio() {
             />
           )}
         </aside>
+        {/* Mounted only while open; the conversation state lives in the panel. */}
+        {agentOpen ? (
+          <aside className="agent-rail" aria-label="Agent">
+            <AgentPanel context={agentContext} onClose={() => setAgentOpen(false)} onGraphReplaced={handleAgentGraphReplaced} />
+          </aside>
+        ) : null}
       </main>
 
       <Statusbar
@@ -809,6 +840,7 @@ interface TopbarProps {
   canUndo: boolean;
   canRedo: boolean;
   persistenceState: PersistenceState;
+  agentOpen: boolean;
   onTogglePlaying: () => void;
   onResetRuntime: () => void;
   onUndo: () => void;
@@ -820,6 +852,7 @@ interface TopbarProps {
   onHelp: () => void;
   onControllers: () => void;
   onOutputLayouts: () => void;
+  onToggleAgent: () => void;
 }
 
 function Topbar({
@@ -828,6 +861,7 @@ function Topbar({
   canUndo,
   canRedo,
   persistenceState,
+  agentOpen,
   onTogglePlaying,
   onResetRuntime,
   onUndo,
@@ -839,6 +873,7 @@ function Topbar({
   onHelp,
   onControllers,
   onOutputLayouts,
+  onToggleAgent,
 }: TopbarProps) {
   return (
     <header className="topbar">
@@ -908,6 +943,16 @@ function Topbar({
           <Plus size={14} /> Add node
         </button>
         <button type="button" className="icon-button controllers-action" onClick={onControllers} title="Controllers" aria-haspopup="dialog"><SlidersHorizontal size={15} /><span className="sr-only">Controllers</span></button>
+        <button
+          type="button"
+          className={`icon-button agent-action ${agentOpen ? 'active' : ''}`}
+          onClick={onToggleAgent}
+          title="Agent"
+          aria-pressed={agentOpen}
+        >
+          <Bot size={15} />
+          <span className="sr-only">Agent</span>
+        </button>
         <button
           type="button"
           className="icon-button optional-action"
